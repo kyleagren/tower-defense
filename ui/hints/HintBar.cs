@@ -13,16 +13,14 @@ public partial class HintBar : CanvasLayer
     private const float EdgeGap = 12f;
     private const float VerticalPadding = 4f;
     private const float SidePadding = 16f;
-    private const int EntrySeparation = 28;
+    private const int EntrySeparation = 32;
     private const int PartSeparation = 8;
     private const int LabelFontSize = 20;
-    private const int HoldFontSize = 14;
 
     // What a panel leaves clear at its bottom: the bar plus the gap below it.
     public const float ReservedHeight = HintChip.Height + VerticalPadding * 2f + EdgeGap;
 
     private static readonly Color _backgroundColor = new Color(0f, 0f, 0f, 0.6f);
-    private static readonly Color _holdColor = new Color(1f, 0.85f, 0.4f);
 
     private PanelContainer _background;
     private HBoxContainer _row;
@@ -190,12 +188,6 @@ public partial class HintBar : CanvasLayer
     {
         HBoxContainer entry = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         entry.AddThemeConstantOverride("separation", PartSeparation);
-
-        if (hint.Hold)
-        {
-            entry.AddChild(CreateLabel("HOLD", HoldFontSize, _holdColor));
-        }
-
         entry.AddChild(HintChip.Create(hint));
         entry.AddChild(CreateLabel(hint.Label, LabelFontSize, Colors.White));
         return entry;

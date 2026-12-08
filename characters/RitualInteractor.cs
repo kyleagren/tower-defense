@@ -1,14 +1,19 @@
 using Godot;
+using System.Collections.Generic;
 
-// Repair (hold to confirm) / destroy (hold to confirm) on whichever Ritual the character is
-// looking at - the contextual world prompt in design_reference.md's Rituals/Spells/Runes section.
-public partial class RitualInteractor : LookInteractor
+// Everything a player can do to the Ritual they're looking at - activate, edit, copy, repair and
+// destroy (both held to confirm), inspect. The actions are named in the hint bar along the bottom of
+// the screen; over the Ritual itself floats only a one-line detail: its repair cost, Recharging, or a
+// notice.
+public partial class RitualInteractor : LookInteractor, IFieldHintSource
 {
     [Export] public float InteractionRange { get; private set; } = GameRules.RitualReach;
     [Export] public float RepairHoldDuration = 1f;
     [Export] public float DestroyHoldDuration = 1f;
 
     private const ulong NoticeMsec = 2000;
+
+    private static readonly Color _unaffordableColor = new Color(1f, 0.3f, 0.3f);
 
     private float _repairHoldTime;
     private float _destroyHoldTime;
@@ -18,11 +23,41 @@ public partial class RitualInteractor : LookInteractor
 
     public Ritual RitualInView => Target as Ritual;
 
-    // A short red line under the prompt for something that just didn't work on this Ritual.
+    // A short red line under the Ritual for something that just didn't work on it.
     public void ShowNotice(string text)
     {
         _notice = text;
         _noticeUntilMsec = Time.GetTicksMsec() + NoticeMsec;
+    }
+
+    // Nothing while placing or picking a token, whose own hints take the bar.
+    public void AddHints(List<Hint> hints)
+    {
+        if (Target is not Ritual ritual
+            || Character is Sentinel sentinel && (sentinel.RitualPlacer.IsPlacing || sentinel.TokenDeployer.IsPickModeActive))
+        {
+            return;
+        }
+
+        if (ritual.IsManual && ritual.Readiness.IsReady)
+        {
+            hints.Add(new Hint("interact", "Activate"));
+        }
+
+        if (LevelContext.Current.IsBuildTime)
+        {
+            hints.Add(new Hint("open_build_menu", "Edit", Hold: true));
+            hints.Add(new Hint("copy_ritual", "Copy"));
+            hints.Add(new Hint("copy_ritual", "Edit Copy", Hold: true));
+        }
+
+        if (ritual.Health.RepairCost > 0)
+        {
+            hints.Add(new Hint("repair_ritual", "Repair", Hold: true));
+        }
+
+        hints.Add(new Hint("destroy_ritual", "Destroy", Hold: true));
+        hints.Add(new Hint("advanced_tooltip", "Inspect", Hold: true));
     }
 
     protected override uint CollisionMask => PhysicsLayers.RitualHitbox;
@@ -31,15 +66,22 @@ public partial class RitualInteractor : LookInteractor
     // The raycast reports the Ritual's StaticBody3D child, not the Ritual itself.
     protected override Node3D ResolveTarget(Node3D collider) => collider?.GetParent() as Ritual;
 
-    // Looking away mid-hold cancels either action, per design_reference.md's Rituals/Spells/Runes section.
+    // Looking away mid-hold cancels either action.
     protected override void OnTargetChanged(Node3D target)
     {
         _repairHoldTime = 0f;
         _destroyHoldTime = 0f;
         _notice = null;
+        ReportHoldProgress();
     }
 
     protected override void UpdateTarget(Node3D target, float delta)
+    {
+        TickHolds((Ritual)target, delta);
+        ReportHoldProgress();
+    }
+
+    private void TickHolds(Ritual ritual, float delta)
     {
         // D-pad up is also token 2 while R1 is held.
         if (InputChords.TokenModifierHeld)
@@ -48,8 +90,6 @@ public partial class RitualInteractor : LookInteractor
             _destroyHoldTime = 0f;
             return;
         }
-
-        Ritual ritual = (Ritual)target;
 
         if (Input.IsActionPressed("destroy_ritual"))
         {
@@ -83,9 +123,14 @@ public partial class RitualInteractor : LookInteractor
         _repairHoldTime = 0f;
     }
 
-    private static readonly Color _unaffordableColor = new Color(1f, 0.3f, 0.3f);
+    // For the hint bar's chips to fill.
+    private void ReportHoldProgress()
+    {
+        HoldProgress.Set("destroy_ritual", _destroyHoldTime / DestroyHoldDuration);
+        HoldProgress.Set("repair_ritual", _repairHoldTime / RepairHoldDuration);
+    }
 
-    // Only while there's something to repair - an undamaged Ritual shows no cost at all.
+    // A notice first, then Recharging, then the repair cost - only while there's something to repair.
     protected override (string Text, Color Color) BuildPromptDetail(Node3D target)
     {
         if (_notice != null && Time.GetTicksMsec() < _noticeUntilMsec)
@@ -93,7 +138,14 @@ public partial class RitualInteractor : LookInteractor
             return (_notice, _unaffordableColor);
         }
 
-        int cost = ((Ritual)target).Health.RepairCost;
+        Ritual ritual = (Ritual)target;
+
+        if (ritual.IsManual && !ritual.Readiness.IsReady)
+        {
+            return ("Recharging", Colors.White);
+        }
+
+        int cost = ritual.Health.RepairCost;
 
         if (cost <= 0)
         {
@@ -119,33 +171,5 @@ public partial class RitualInteractor : LookInteractor
         }
     }
 
-    protected override string BuildPromptText(Node3D target)
-    {
-        if (_destroyHoldTime > 0f)
-        {
-            int percent = Mathf.RoundToInt(_destroyHoldTime / DestroyHoldDuration * 100f);
-            return $"Destroying... {percent}%";
-        }
-
-        if (_repairHoldTime > 0f)
-        {
-            int percent = Mathf.RoundToInt(_repairHoldTime / RepairHoldDuration * 100f);
-            return $"Repairing... {percent}%";
-        }
-
-        Ritual ritual = (Ritual)target;
-        string activate = !ritual.IsManual ? ""
-            : ritual.Readiness.IsReady ?$"Press {InputPromptHelper.GetPrompt("interact")} to Activate\n"
-            : "Recharging\n";
-
-        string build = !LevelContext.Current.IsBuildTime ? ""
-            : $"Hold {InputPromptHelper.GetPrompt("open_build_menu")} to Edit\n"
-              + $"{InputPromptHelper.GetPrompt("copy_ritual")} to Copy, hold to change it first\n";
-
-        return activate
-            + build
-            + $"Hold {InputPromptHelper.GetPrompt("repair_ritual")} to Repair\n"
-            + $"Hold {InputPromptHelper.GetPrompt("destroy_ritual")} to Destroy\n"
-            + $"Hold {InputPromptHelper.GetPrompt("advanced_tooltip")} to Inspect";
-    }
+    protected override string BuildPromptText(Node3D target) => "";
 }

@@ -99,6 +99,12 @@ public partial class Builder : Node
         _heldFor = 0f;
     }
 
+    private void EndHold()
+    {
+        HoldProgress.Clear(_heldAction);
+        _heldAction = null;
+    }
+
     public override void _Process(double delta)
     {
         if (_heldAction == null)
@@ -108,7 +114,7 @@ public partial class Builder : Node
 
         if (!CanBuild)
         {
-            _heldAction = null;
+            EndHold();
             return;
         }
 
@@ -117,6 +123,7 @@ public partial class Builder : Node
         if (!released)
         {
             _heldFor += (float)delta;
+            HoldProgress.Set(_heldAction, _heldFor / GameRules.AbilityHoldThreshold);
 
             if (_heldFor < GameRules.AbilityHoldThreshold)
             {
@@ -125,7 +132,7 @@ public partial class Builder : Node
         }
 
         string action = _heldAction;
-        _heldAction = null;
+        EndHold();
         Ritual ritual = Interactor.RitualInView;
 
         if (action == "open_build_menu")
