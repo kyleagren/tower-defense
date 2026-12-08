@@ -46,7 +46,7 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Lane steering and Earth Wall** ([enemies.md](docs/design/enemies.md)).
+1. **Earth Wall** ([enemies.md](docs/design/enemies.md), Lane steering and Earth Wall) — designed; lane steering itself is built. Navmesh re-baking on Ritual placement shares its machinery.
 2. **Party section in the pause menu** ([architecture.md](docs/design/architecture.md), Multiplayer).
 3. **Closing the Steam lobby to joins mid-match** ([architecture.md](docs/design/architecture.md), Multiplayer).
 4. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.

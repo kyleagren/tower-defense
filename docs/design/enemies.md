@@ -41,18 +41,21 @@ Every enemy attack aims at `IDamageable.AimPoint` rather than a raw `GlobalPosit
 
 **`TrainingDummy : Enemy`** is a dev-only unkillable target for testing Ritual behavior without fighting loot RNG or waiting for a wave. It overrides `Die()` to reset health and never registers a kill, reward or drop, and shows a live rolling DPS readout above its head. Not part of the real roster; lives in the hub ([hub_and_tools.md](hub_and_tools.md)).
 
-## Lane steering and Earth Wall (design in progress)
+## Lane steering and Earth Wall
 
-**Steering lanes: travel-cost zones.** Lanes are computed, not authored (Movement, above), so steering one means changing what the cheapest path is. A level marks areas with boxes (`NavCostZone`, each with a `TravelCost`), and enemies prefer the cheap ground — a pseudo-lane that still lets them walk anywhere.
+**Steering lanes: travel-cost zones** (built — `CostedNavigationRegion`, `NavCostZone`). Lanes are computed, not authored (Movement, above), so steering one means changing what the cheapest path is. A level marks areas with boxes (`NavCostZone`, each with a `TravelCost`), and enemies prefer the cheap ground — a pseudo-lane that still lets them walk anywhere.
 
 - **Godot's costs are per region, never per polygon** (`NavigationRegion3D.TravelCost` multiplies distance travelled inside it; `EnterCost` is added on entry). So zones need separate regions.
 - **Bake once, split in code.** The level keeps its one `NavigationRegion3D` and one bake over `Blockout`. At load, each polygon of the baked mesh goes to the zone its center falls in, one `NavigationMesh` per cost, each on its own region; the baked region is disabled. Every piece comes from the same bake, so neighbours share exact vertices, which Godot merges into a connected map. Baking separate regions instead leaves a gap at each seam: each bake holds `agent_radius` back from where its own geometry stops.
 - **Zone borders follow polygon edges**, not the box exactly. Fine for a bias; clipping polygons against the boxes is the upgrade if a border ever reads wrong in play.
 - **Costs only discourage.** A long enough detour still gets cut across, so the gap between costs (say 1 against 3–5) is the tuning knob.
 
-**Earth Wall** (`ideas.md`) blocks walking for good rather than for a duration like Ice Wall, so enemies have to route around it — maze-building. Placing one re-bakes the whole level's navmesh on a thread, re-runs the split, recomputes every lane and re-paths enemies already walking. A wall across the cheap lane needs nothing special: the detour through costly ground becomes the cheapest route. The Ice Wall objection ([spells.md](spells.md), Ice Wall) was paths flipping as walls come and go; Earth Wall only ever appears, short of the breach below, so routes settle after each placement.
+**Earth Wall** (designed, not built) — a Physical spell that blocks walking for good rather than for a duration like Ice Wall, so enemies have to route around it: maze-building. Placing one re-bakes the whole level's navmesh on a thread, re-runs the cost split, recomputes every lane and re-paths enemies already walking. The Ice Wall objection ([spells.md](spells.md), Ice Wall) was paths flipping as walls come and go; Earth Wall only ever appears, short of a breach, so routes settle after each placement.
 
-- **Sealing is allowed, and breaks the seal.** A wall that cuts a spawn off from the objective still places. Enemies with no route attack a blocking Earth Wall instead; one destroyed that way can't be rebuilt until the next wave. Open: how an enemy picks which wall to break, and whether walls are otherwise indestructible.
+- **Placed like Ice Wall:** wall start, wall end, then the Ritual within range of the line — `WallPlacementFlow`, per-segment validation and per-segment cost, all reused. The Ritual raises its wall once and never recasts while it stands; destroying the Ritual frees the wall. It can be a token and dropped mid-wave.
+- **Blocks enemies and players alike.** A wall is a wall; mazing your own base slows you down too.
+- **A wall is a huge travel cost, not a hole.** Each one carves a very-high-cost zone into the navmesh along its footprint, on top of the existing cost zones, and its body blocks physically. So enemies always have a path: it crosses an Earth Wall only when nothing else reaches the objective, and then the cheapest one. That's the whole answer to "which wall do they break" — no separate sealed state to detect. Otherwise walls are untouchable: nothing targets them unless a path runs through one.
+- **Breaching.** An enemy whose path crosses a wall attacks it on arrival, like an Ice Wall. Health is one pool for the whole wall; when it breaks, the wall is gone for the rest of the wave and its zone with it (re-bake), and it comes back at the next Build for free.
 - **Lanes become live**: recomputed per placement and per breach, and `RoutePreviewEffect` with them.
 - **Re-bake cost.** Every wall re-bakes the whole level — likely fine at `level_02`'s size; worth measuring before a bigger map.
 - **Host-only:** only the host simulates enemies, so only the host re-bakes.
