@@ -8,8 +8,22 @@ public partial class RitualInteractor : LookInteractor
     [Export] public float RepairHoldDuration = 1f;
     [Export] public float DestroyHoldDuration = 1f;
 
+    private const ulong NoticeMsec = 2000;
+
     private float _repairHoldTime;
     private float _destroyHoldTime;
+
+    private string _notice;
+    private ulong _noticeUntilMsec;
+
+    public Ritual RitualInView => Target as Ritual;
+
+    // A short red line under the prompt for something that just didn't work on this Ritual.
+    public void ShowNotice(string text)
+    {
+        _notice = text;
+        _noticeUntilMsec = Time.GetTicksMsec() + NoticeMsec;
+    }
 
     protected override uint CollisionMask => PhysicsLayers.RitualHitbox;
     protected override float Range => InteractionRange;
@@ -22,6 +36,7 @@ public partial class RitualInteractor : LookInteractor
     {
         _repairHoldTime = 0f;
         _destroyHoldTime = 0f;
+        _notice = null;
     }
 
     protected override void UpdateTarget(Node3D target, float delta)
@@ -73,6 +88,11 @@ public partial class RitualInteractor : LookInteractor
     // Only while there's something to repair - an undamaged Ritual shows no cost at all.
     protected override (string Text, Color Color) BuildPromptDetail(Node3D target)
     {
+        if (_notice != null && Time.GetTicksMsec() < _noticeUntilMsec)
+        {
+            return (_notice, _unaffordableColor);
+        }
+
         int cost = ((Ritual)target).Health.RepairCost;
 
         if (cost <= 0)
@@ -118,7 +138,12 @@ public partial class RitualInteractor : LookInteractor
             : ritual.Readiness.IsReady ?$"Press {InputPromptHelper.GetPrompt("interact")} to Activate\n"
             : "Recharging\n";
 
+        string build = !LevelContext.Current.IsBuildTime ? ""
+            : $"Hold {InputPromptHelper.GetPrompt("open_build_menu")} to Edit\n"
+              + $"{InputPromptHelper.GetPrompt("copy_ritual")} to Copy, hold to change it first\n";
+
         return activate
+            + build
             + $"Hold {InputPromptHelper.GetPrompt("repair_ritual")} to Repair\n"
             + $"Hold {InputPromptHelper.GetPrompt("destroy_ritual")} to Destroy\n"
             + $"Hold {InputPromptHelper.GetPrompt("advanced_tooltip")} to Inspect";

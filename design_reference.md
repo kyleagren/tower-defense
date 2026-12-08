@@ -46,13 +46,12 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Editing and copying a placed Ritual** ([rituals.md](docs/design/rituals.md), Construction & deployment UI).
-2. **Lane steering and Earth Wall** ([enemies.md](docs/design/enemies.md)).
-3. **Party section in the pause menu** ([architecture.md](docs/design/architecture.md), Multiplayer).
-4. **Closing the Steam lobby to joins mid-match** ([architecture.md](docs/design/architecture.md), Multiplayer).
-5. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.
-6. **The missing reactions** ([reactions.md](docs/design/reactions.md)) — Blister and Scalding Zone.
-7. **Design the Elementalist.**
+1. **Lane steering and Earth Wall** ([enemies.md](docs/design/enemies.md)).
+2. **Party section in the pause menu** ([architecture.md](docs/design/architecture.md), Multiplayer).
+3. **Closing the Steam lobby to joins mid-match** ([architecture.md](docs/design/architecture.md), Multiplayer).
+4. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.
+5. **The missing reactions** ([reactions.md](docs/design/reactions.md)) — Blister and Scalding Zone.
+6. **Design the Elementalist.**
 
 ## Backlog
 
@@ -62,6 +61,7 @@ Designed or noted but not scheduled. Each is described where it lives.
 - **Controls & UI** — stick sensitivity and invert, aim assist, rumble, button-icon art, the affix popup on a controller, an on-screen keyboard; local split-screen.
 - **Rituals** — Rituals hitting harder with no weapon equipped (in [items.md](docs/design/items.md)).
 - **Rituals** — the aim step after adding Bearing or Anchor while editing a placed Ritual (until then those runes are dimmed while editing).
+- **Limited-copy runes** — none exist yet; when they do, a master list of which runes are limited, read by the build menu's limited check instead of the player's own rune entries (so a teammate editing your Ritual sees your limited runes as locked).
 - **Spells & runes** — planned spells; a wall-explodes-on-break rune; the rune ideas in [runes.md](docs/design/runes.md).
 - **Reactions** — tenacity (Layer 2 of crowd-control limits), only if a CC chain needs it.
 - **Enemies** — wave-end safety net; navmesh re-baking on Ritual placement.

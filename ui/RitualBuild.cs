@@ -48,6 +48,17 @@ public class RitualBuild
         }
     }
 
+    // Socket by socket, so a placed Ritual's runes keep their positions.
+    public void Load(Spell spell, IReadOnlyList<Rune> runes)
+    {
+        Spell = spell;
+
+        for (int socket = 0; socket < _sockets.Length; socket++)
+        {
+            _sockets[socket] = socket < runes.Count ? runes[socket] : null;
+        }
+    }
+
     // The first empty socket after afterSocket, wrapping around, or -1 once every socket is full.
     public int NextEmptySocket(int afterSocket)
     {

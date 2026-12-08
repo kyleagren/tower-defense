@@ -85,10 +85,11 @@ Placer = NodePath("../RitualPlacer")
 
 [node name="BuildMenu" parent="." instance=ExtResource("9_buildmenu")]
 
-[node name="Builder" type="Node" parent="." node_paths=PackedStringArray("Menu", "Placer")]
+[node name="Builder" type="Node" parent="." node_paths=PackedStringArray("Menu", "Placer", "Interactor")]
 script = ExtResource("10_builder")
 Menu = NodePath("../BuildMenu")
 Placer = NodePath("../RitualPlacer")
+Interactor = NodePath("../RitualInteractor")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
 process_mode = 3

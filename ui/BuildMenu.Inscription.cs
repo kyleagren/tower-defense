@@ -28,6 +28,117 @@ public partial class BuildMenu
 
     private LineEdit _favoriteNameField;
 
+    // The placed Ritual being edited, or null. Apply rebuilds it in place with the inscription's runes.
+    private Ritual _editing;
+
+    private bool IsEditing => _editing != null;
+
+    // Someone else's Ritual: its limited runes count against its owner, so they're the owner's to change.
+    private bool IsEditingOthers => IsEditing && _editing.OwnerId != PlayerProfiles.LocalId;
+
+    private bool IsLockedForEditor(Rune rune) => rune != null && IsEditingOthers && IsLimited(rune);
+
+    public void OpenEditing(Ritual ritual)
+    {
+        Visible = true;
+        UiPanelStack.Push(this, Close, capturesMouse: true, blocksMovement: true);
+        EndTokenAuthoring();
+
+        _editing = ritual;
+        _closesOnBack = Screen.Inscription;
+        _build.Load(ritual.Spell, ritual.RuneSlots);
+        ShowInscription(NextEmptySocketSlot(-1));
+    }
+
+    private void EndEditing()
+    {
+        _editing = null;
+    }
+
+    // At the owner's gear and with the Ritual's own placement, as the host will price it.
+    private SpellCastContext EditedContext(IEnumerable<Rune> runes) => SpellInstance.ResolvePreview(
+        _editing.Spell, runes.Where(rune => rune != null), PlayerProfiles.Get(_editing.OwnerId).SelectedSheet, _editing.Placement);
+
+    // An edit pays or refunds only the difference.
+    private void ShowEditCost()
+    {
+        int difference = EditedContext(_build.Sockets).ResolvedManaCost - _editing.ManaCost;
+        string text = difference >= 0 ? $"Cost: {difference} / Mana: {_economy.Mana}" : $"Refund: {-difference}";
+        SetCostText(Inscription.CostLabel, text, difference > _economy.Mana);
+    }
+
+    // Bearing and Anchor need an aim step the Ritual never had, which editing can't run yet - placing a
+    // new Ritual is the way to aim one.
+    private bool NeedsNewAim(Rune rune)
+    {
+        Rune[] runes = _build.Sockets.ToArray();
+        runes[_socketBeingAssigned] = rune;
+        SpellCastContext context = EditedContext(runes);
+
+        return (context.FixedAim != null && _editing.Placement is not AimPlacementData)
+            || (context.FixedSpot != null && _editing.Placement is not SpotPlacementData);
+    }
+
+    // A placed Ritual's build as this player can make it. False, loading nothing, when the spell isn't
+    // theirs.
+    public bool TryLoadCopy(Ritual ritual)
+    {
+        if (!KnownSpells.Contains(ritual.Spell))
+        {
+            return false;
+        }
+
+        _build.Load(ritual.Spell, ritual.RuneSlots.Select(CopyableTier).ToArray());
+        return true;
+    }
+
+    // The same tier if owned, otherwise the highest owned tier of that rune - Common is always owned,
+    // and owned tiers run contiguously from it, so that's always a lower one - and nothing if that
+    // copy isn't available right now.
+    private static Rune CopyableTier(Rune rune)
+    {
+        if (rune == null)
+        {
+            return null;
+        }
+
+        PlayerProfile profile = PlayerProfiles.Local;
+        Rune tier = profile.KnowsRune(rune)
+            ? rune
+            : profile.HighestOwnedTiers.FirstOrDefault(owned => owned.GetType() == rune.GetType());
+
+        return tier != null && RuneCatalog.IsAvailable(tier) ? tier : null;
+    }
+
+    // Starts placing the build as it stands, as Place does, without opening the menu.
+    public void PlaceCurrentBuild()
+    {
+        EmitSignal(SignalName.Confirmed, _build.Spell, new Godot.Collections.Array<Rune>(_build.Runes));
+    }
+
+    // The inscription on the build as it stands, for changing it before placing.
+    public void OpenOnCurrentBuild()
+    {
+        EndEditing();
+        Visible = true;
+        UiPanelStack.Push(this, Close, capturesMouse: true, blocksMovement: true);
+        EndTokenAuthoring();
+        ShowInscription(PlaceSlot);
+    }
+
+    private void ApplyEdit()
+    {
+        Ritual ritual = _editing;
+        List<Rune> runes = _build.Runes.ToList();
+        bool changed = !ritual.RuneSlots.SequenceEqual(_build.Sockets);
+        Close();
+
+        if (changed && IsInstanceValid(ritual))
+        {
+            LevelContext.Current.RitualRoster.RequestEdit(ritual, runes);
+        }
+    }
+
     // Socket 0 is top-left, then clockwise. Wheel slots count clockwise from the top, so the sockets
     // sit on the odd slots and top-left is the last of them.
     private static int SocketSlot(int socket) => (socket * 2 + InscriptionSlots - 1) % InscriptionSlots;
@@ -59,7 +170,11 @@ public partial class BuildMenu
             Color = _actionColor,
             Enabled = !_build.IsEmpty
         };
-        items[PlaceSlot] = new RadialWheelItem { Label = IsAuthoringToken ? "Save Token" : "Place", Color = _placeColor };
+        items[PlaceSlot] = new RadialWheelItem
+        {
+            Label = IsEditing ? "Apply" : IsAuthoringToken ? "Save Token" : "Place",
+            Color = _placeColor
+        };
         items[SaveTokenSlot] = IsAuthoringToken
             ? new RadialWheelItem { Label = "Clear Token", Color = _clearColor, Enabled = SavedTokens[_authoringToken] != null }
             : new RadialWheelItem { Label = "Save as Token", Color = _actionColor };
@@ -99,7 +214,15 @@ public partial class BuildMenu
 
     private void ShowInscriptionInfo(int slot)
     {
-        ShowInscriptionCost(_build.ManaCost);
+        if (IsEditing)
+        {
+            ShowEditCost();
+        }
+        else
+        {
+            ShowInscriptionCost(_build.ManaCost);
+        }
+
         Inscription.TitleLabel.Text = _build.Spell.Name;
 
         int socket = SocketAt(slot);
@@ -108,6 +231,7 @@ public partial class BuildMenu
             ? _build.RuneIn(socket)?.Description ?? "Empty socket"
             : slot switch
             {
+                PlaceSlot when IsEditing => "Rebuild this ritual with these runes.",
                 SaveFavoriteSlot => "Save this build as a favorite.",
                 ClearAllSlot => "Hold to remove every socketed rune.",
                 PlaceSlot when IsAuthoringToken => $"Save this build to token {_authoringToken + 1}.",
@@ -129,6 +253,12 @@ public partial class BuildMenu
 
         if (socket >= 0)
         {
+            if (IsLockedForEditor(_build.RuneIn(socket)))
+            {
+                Inscription.DescriptionLabel.Text = "Only this ritual's owner can change a limited rune.";
+                return;
+            }
+
             _socketBeingAssigned = socket;
             ShowBucketRing();
             return;
@@ -136,6 +266,10 @@ public partial class BuildMenu
 
         switch (slot)
         {
+            case PlaceSlot when IsEditing:
+                ApplyEdit();
+                break;
+
             case PlaceSlot when IsAuthoringToken:
                 FinishToken(TokenFrom(_build.Spell, _build.Sockets));
                 break;
@@ -173,6 +307,12 @@ public partial class BuildMenu
 
         if (socket >= 0)
         {
+            if (IsLockedForEditor(_build.RuneIn(socket)))
+            {
+                Inscription.DescriptionLabel.Text = "Only this ritual's owner can change a limited rune.";
+                return;
+            }
+
             _socketBeingAssigned = socket;
             ShowTierWheel();
             return;
@@ -180,7 +320,14 @@ public partial class BuildMenu
 
         if (slot == ClearAllSlot)
         {
-            _build.Clear();
+            for (int each = 0; each < _build.SocketCount; each++)
+            {
+                if (!IsLockedForEditor(_build.RuneIn(each)))
+                {
+                    _build.SetRune(each, null);
+                }
+            }
+
             Inscription.ReplaceItems(BuildInscriptionItems(), BuildHoldSeconds());
             ShowInscriptionInfo(slot);
         }

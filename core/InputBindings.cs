@@ -111,6 +111,7 @@ public partial class InputBindings : Node
         Both("Rituals", "Repair", Context.Field, "repair_ritual"),
         Both("Rituals", "Destroy", Context.Field, "destroy_ritual"),
         Both("Rituals", "Ready Up", Context.Field, "start_wave"),
+        Both("Rituals", "Copy Ritual", Context.BuildField, "copy_ritual"),
         KeyboardOnly("Rituals", "Token Mode", Context.CombatField, "toggle_token_mode"),
         ControllerOnly("Rituals", "Token Modifier", Context.Field, "token_modifier"),
         new("Rituals", "Token 1", new[] { "token_slot_1" }, Context.Tokens, new[] { "token_slot_1" }, Context.TokenChord),

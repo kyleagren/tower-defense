@@ -64,11 +64,14 @@ public partial class BuildMenu
     private IEnumerable<Rune> CompatibleRunesIn(Tag bucket) => PlayerProfiles.Local.InRuneOrder(PlayerProfiles.Local.HighestOwnedTiers
         .Where(rune => rune.Tags.Contains(bucket) && rune.IsCompatibleWith(_build.Spell)));
 
-    // Whether a rune can go in the socket being filled, beside what the other sockets hold.
+    // Whether a rune can go in the socket being filled, beside what the other sockets hold. Editing,
+    // the Ritual's own runes count as available to its owner.
     private bool IsPickable(Rune rune) =>
         !_build.ConflictsWithOtherSocket(rune, _socketBeingAssigned)
-        && RuneCatalog.IsAvailable(rune)
-        && !(IsAuthoringToken && IsLimited(rune));
+        && (RuneCatalog.IsAvailable(rune) || (IsEditing && !IsEditingOthers && _editing.RuneSlots.Contains(rune)))
+        && !(IsAuthoringToken && IsLimited(rune))
+        && !(IsEditingOthers && IsLimited(rune))
+        && !(IsEditing && NeedsNewAim(rune));
 
     private void ShowBucketRing(int highlighted = -1)
     {

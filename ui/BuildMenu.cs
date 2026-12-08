@@ -88,6 +88,7 @@ public partial class BuildMenu : Control, IHintSource
     // With a token, opens straight into authoring it.
     public void Open(int token = -1)
     {
+        EndEditing();
         Visible = true;
         UiPanelStack.Push(this, Close, capturesMouse: true, blocksMovement: true);
 
@@ -269,20 +270,24 @@ public partial class BuildMenu : Control, IHintSource
         }
 
         // R1 switches to the token wheel; 1/2/3, or the d-pad with R1 held, go straight to a token.
-        if (@event.IsActionPressed("token_modifier") && _screen != Screen.TokenWheel)
+        // Editing a placed Ritual has no way out to tokens - its spell is fixed.
+        if (@event.IsActionPressed("token_modifier") && _screen != Screen.TokenWheel && !IsEditing)
         {
             ShowTokenWheel(savesBuild: false);
             GetViewport().SetInputAsHandled();
             return;
         }
 
-        for (int token = 0; token < _tokenSlotActions.Length; token++)
+        if (!IsEditing)
         {
-            if (@event.IsActionPressed(_tokenSlotActions[token]) && (@event is not InputEventJoypadButton || InputChords.TokenModifierHeld))
+            for (int token = 0; token < _tokenSlotActions.Length; token++)
             {
-                BeginTokenAuthoring(token);
-                GetViewport().SetInputAsHandled();
-                return;
+                if (@event.IsActionPressed(_tokenSlotActions[token]) && (@event is not InputEventJoypadButton || InputChords.TokenModifierHeld))
+                {
+                    BeginTokenAuthoring(token);
+                    GetViewport().SetInputAsHandled();
+                    return;
+                }
             }
         }
 
@@ -383,6 +388,7 @@ public partial class BuildMenu : Control, IHintSource
     {
         EndNamingFavorite();
         EndTokenAuthoring();
+        EndEditing();
         Visible = false;
         UiPanelStack.Pop(this);
         EmitSignal(SignalName.Closed);
