@@ -286,8 +286,11 @@ public partial class BuildMenu : Control, IHintSource
             }
         }
 
+        // Alt Action backs out too - right-click by default, as it cancels a placement. Keyboard and
+        // mouse only: a trigger reports every step of its travel as a press, which would back out
+        // several screens at once, and a controller already backs out with Circle.
         bool backPressed = @event.IsActionPressed("ui_cancel")
-            || @event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true };
+            || (@event is InputEventKey or InputEventMouseButton && @event.IsActionPressed("alt_action"));
 
         if (backPressed)
         {
