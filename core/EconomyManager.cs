@@ -99,6 +99,19 @@ public partial class EconomyManager : Node
         return CapacityUsed + context.ResolvedCapacityCost <= MaxCapacity && Mana >= context.ResolvedManaCost;
     }
 
+    // Whether a Ritual could be rebuilt as context, its own cost counting toward the new one - an edit
+    // charges or refunds only the difference.
+    public bool CanAffordReplacing(SpellCastContext context, Ritual ritual)
+    {
+        if (Unlimited)
+        {
+            return true;
+        }
+
+        return CapacityUsed - ritual.CapacityCost + context.ResolvedCapacityCost <= MaxCapacity
+            && Mana + ritual.ManaCost >= context.ResolvedManaCost;
+    }
+
     public (int ManaCost, int CapacityCost) SpendOnRitual(SpellCastContext context)
     {
         int manaCost = context.ResolvedManaCost;

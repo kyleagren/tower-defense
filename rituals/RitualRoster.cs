@@ -110,6 +110,67 @@ public partial class RitualRoster : Node
         return true;
     }
 
+    // Rebuilds a placed Ritual with new runes: same spot, owner and placement, fresh state, so nothing
+    // stale carries over - a cooldown, a standing wall, Shroud's layers. Build time only.
+    public void RequestEdit(Ritual ritual, IReadOnlyList<Rune> runes)
+    {
+        string[] runePaths = runes.Select(rune => rune.ResourcePath).ToArray();
+
+        if (NetworkSession.Instance.IsHost)
+        {
+            TryEdit(ritual.Name, runePaths);
+            return;
+        }
+
+        RpcId(1, MethodName.ReceiveEditRequest, ritual.Name, runePaths);
+    }
+
+    // Anyone seated can edit any Ritual; it stays its owner's.
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveEditRequest(string ritualName, string[] runePaths)
+    {
+        if (NetworkSession.Instance.SenderSeat != default)
+        {
+            TryEdit(ritualName, runePaths);
+        }
+    }
+
+    // Host only. Build time refunds in full, so the old Ritual's whole cost comes back before the new
+    // one is paid for - the net is the difference.
+    private void TryEdit(string ritualName, string[] runePaths)
+    {
+        Ritual ritual = _level.Rituals.Active.FirstOrDefault(each => each.Name == ritualName);
+
+        if (ritual == null || !ritual.IsConfigured || !_level.IsBuildTime)
+        {
+            return;
+        }
+
+        List<Rune> runes = runePaths.Select(LoadResource<Rune>).Where(rune => rune != null).ToList();
+        SpellCastContext context = SpellInstance.ResolvePreview(
+            ritual.Spell, runes, PlayerProfiles.Get(ritual.OwnerId).SelectedSheet, ritual.Placement);
+
+        if (!_level.Economy.CanAffordReplacing(context, ritual))
+        {
+            return;
+        }
+
+        Godot.Collections.Array request = new()
+        {
+            ritual.Spell.ResourcePath,
+            runePaths,
+            ritual.Transform,
+            ritual.Placement?.ToNetwork() ?? new Godot.Collections.Array()
+        };
+
+        _level.Economy.RefundRitual(ritual.ManaCost, ritual.CapacityCost);
+        (int manaCost, int capacityCost) = _level.Economy.SpendOnRitual(context);
+        ritual.QueueFree();
+
+        _spawnCount++;
+        Spawner.Spawn(new Godot.Collections.Array { request, (int)ritual.OwnerId, manaCost, capacityCost, _spawnCount });
+    }
+
     // Spawner's spawn function - runs on every machine, host included, for each Ritual the host
     // spawns.
     private Node BuildRitual(Variant data)

@@ -41,6 +41,10 @@ public partial class Ritual : Node3D, IDamageable
     public int ManaCost { get; private set; }
     public int CapacityCost { get; private set; }
 
+    // What the placer picked - an Ice Wall's endpoints, a direction, a spot - kept so an edit can
+    // rebuild the Ritual exactly where and how it stands.
+    public PlacementData Placement { get; private set; }
+
     public RitualStats Stats { get; } = new RitualStats();
 
     // What it's cost so far - its own price plus Sentinel repairs - for damage per mana.
@@ -178,6 +182,7 @@ public partial class Ritual : Node3D, IDamageable
 
     public void Configure(Spell spell, IReadOnlyList<Rune> runes, PlacementData placement = null)
     {
+        Placement = placement;
         Spell = spell;
         _spellInstance = new SpellInstance(spell, placement);
 
