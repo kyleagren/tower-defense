@@ -60,7 +60,7 @@ Designed or noted but not scheduled. Each is described where it lives.
 - **Characters** — Soldier's Harvest talent/mod hooks; Tank's Immolate target visual.
 - **Controls & UI** — stick sensitivity and invert, aim assist, rumble, button-icon art, the affix popup on a controller, an on-screen keyboard; local split-screen.
 - **Rituals** — Rituals hitting harder with no weapon equipped (in [items.md](docs/design/items.md)).
-- **Rituals** — the aim step after adding Bearing or Anchor while editing a placed Ritual (until then those runes are dimmed while editing).
+- **Rituals** — re-aiming a placed Ritual's Bearing or Anchor without changing its runes (needs a binding).
 - **Limited-copy runes** — none exist yet; when they do, a master list of which runes are limited, read by the build menu's limited check instead of the player's own rune entries (so a teammate editing your Ritual sees your limited runes as locked).
 - **Spells & runes** — planned spells; a wall-explodes-on-break rune; the rune ideas in [runes.md](docs/design/runes.md).
 - **Reactions** — tenacity (Layer 2 of crowd-control limits), only if a CC chain needs it.

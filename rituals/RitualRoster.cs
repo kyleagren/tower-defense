@@ -112,32 +112,33 @@ public partial class RitualRoster : Node
 
     // Rebuilds a placed Ritual with new runes: same spot, owner and placement, fresh state, so nothing
     // stale carries over - a cooldown, a standing wall, Shroud's layers. Build time only.
-    public void RequestEdit(Ritual ritual, IReadOnlyList<Rune> runes)
+    public void RequestEdit(Ritual ritual, IReadOnlyList<Rune> runes, PlacementData placement = null)
     {
         string[] runePaths = runes.Select(rune => rune.ResourcePath).ToArray();
+        Godot.Collections.Array placementData = placement?.ToNetwork() ?? new Godot.Collections.Array();
 
         if (NetworkSession.Instance.IsHost)
         {
-            TryEdit(ritual.Name, runePaths);
+            TryEdit(ritual.Name, runePaths, placementData);
             return;
         }
 
-        RpcId(1, MethodName.ReceiveEditRequest, ritual.Name, runePaths);
+        RpcId(1, MethodName.ReceiveEditRequest, ritual.Name, runePaths, placementData);
     }
 
     // Anyone seated can edit any Ritual; it stays its owner's.
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ReceiveEditRequest(string ritualName, string[] runePaths)
+    private void ReceiveEditRequest(string ritualName, string[] runePaths, Godot.Collections.Array placementData)
     {
         if (NetworkSession.Instance.SenderSeat != default)
         {
-            TryEdit(ritualName, runePaths);
+            TryEdit(ritualName, runePaths, placementData);
         }
     }
 
     // Host only. Build time refunds in full, so the old Ritual's whole cost comes back before the new
     // one is paid for - the net is the difference.
-    private void TryEdit(string ritualName, string[] runePaths)
+    private void TryEdit(string ritualName, string[] runePaths, Godot.Collections.Array placementData)
     {
         Ritual ritual = _level.Rituals.Active.FirstOrDefault(each => each.Name == ritualName);
 
@@ -146,9 +147,12 @@ public partial class RitualRoster : Node
             return;
         }
 
+        // A new aim, when the edit gave the Ritual Bearing or Anchor; otherwise the one it stands with.
+        PlacementData placement = PlacementData.FromNetwork(placementData) ?? ritual.Placement;
+
         List<Rune> runes = runePaths.Select(LoadResource<Rune>).Where(rune => rune != null).ToList();
         SpellCastContext context = SpellInstance.ResolvePreview(
-            ritual.Spell, runes, PlayerProfiles.Get(ritual.OwnerId).SelectedSheet, ritual.Placement);
+            ritual.Spell, runes, PlayerProfiles.Get(ritual.OwnerId).SelectedSheet, placement);
 
         if (!_level.Economy.CanAffordReplacing(context, ritual))
         {
@@ -160,7 +164,7 @@ public partial class RitualRoster : Node
             ritual.Spell.ResourcePath,
             runePaths,
             ritual.Transform,
-            ritual.Placement?.ToNetwork() ?? new Godot.Collections.Array()
+            placement?.ToNetwork() ?? new Godot.Collections.Array()
         };
 
         _level.Economy.RefundRitual(ritual.ManaCost, ritual.CapacityCost);

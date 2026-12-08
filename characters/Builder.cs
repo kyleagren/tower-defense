@@ -28,6 +28,7 @@ public partial class Builder : Node
     {
         Character = (Sentinel)GetParent();
         Menu.Confirmed += OnMenuConfirmed;
+        Menu.EditNeedsAim += OnEditNeedsAim;
         EventBus.Instance.GamePhaseChanged += OnGamePhaseChanged;
     }
 
@@ -173,5 +174,17 @@ public partial class Builder : Node
     private void OnMenuConfirmed(Spell spell, Godot.Collections.Array<Rune> runes)
     {
         Placer.BeginPlacement(spell, runes);
+    }
+
+    // An edit that gave the Ritual Bearing or Anchor: aim it where it stands, then send the edit.
+    private void OnEditNeedsAim(Ritual ritual, Godot.Collections.Array<Rune> runes)
+    {
+        Placer.BeginAimOnly(ritual, runes, pick =>
+        {
+            if (IsInstanceValid(ritual))
+            {
+                LevelContext.Current.RitualRoster.RequestEdit(ritual, runes, pick);
+            }
+        });
     }
 }

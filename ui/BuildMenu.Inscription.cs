@@ -1,4 +1,5 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -32,6 +33,9 @@ public partial class BuildMenu
     private Ritual _editing;
 
     private bool IsEditing => _editing != null;
+
+    // An edit that needs an aim step first: Builder runs it, then sends the edit with the pick.
+    public event Action<Ritual, Godot.Collections.Array<Rune>> EditNeedsAim;
 
     // Someone else's Ritual: its limited runes count against its owner, so they're the owner's to change.
     private bool IsEditingOthers => IsEditing && _editing.OwnerId != PlayerProfiles.LocalId;
@@ -67,12 +71,9 @@ public partial class BuildMenu
         SetCostText(Inscription.CostLabel, text, difference > _economy.Mana);
     }
 
-    // Bearing and Anchor need an aim step the Ritual never had, which editing can't run yet - placing a
-    // new Ritual is the way to aim one.
-    private bool NeedsNewAim(Rune rune)
+    // Bearing and Anchor need an aim the Ritual never had - a direction, or a spot.
+    private bool NeedsNewAim(IEnumerable<Rune> runes)
     {
-        Rune[] runes = _build.Sockets.ToArray();
-        runes[_socketBeingAssigned] = rune;
         SpellCastContext context = EditedContext(runes);
 
         return (context.FixedAim != null && _editing.Placement is not AimPlacementData)
@@ -129,11 +130,21 @@ public partial class BuildMenu
     private void ApplyEdit()
     {
         Ritual ritual = _editing;
-        List<Rune> runes = _build.Runes.ToList();
+        Godot.Collections.Array<Rune> runes = new(_build.Runes);
         bool changed = !ritual.RuneSlots.SequenceEqual(_build.Sockets);
+        bool needsAim = changed && NeedsNewAim(_build.Sockets);
         Close();
 
-        if (changed && IsInstanceValid(ritual))
+        if (!changed || !IsInstanceValid(ritual))
+        {
+            return;
+        }
+
+        if (needsAim)
+        {
+            EditNeedsAim?.Invoke(ritual, runes);
+        }
+        else
         {
             LevelContext.Current.RitualRoster.RequestEdit(ritual, runes);
         }

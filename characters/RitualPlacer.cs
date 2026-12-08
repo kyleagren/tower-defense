@@ -62,6 +62,9 @@ public partial class RitualPlacer : Node, IFieldHintSource
     // down) - lets a caller like TokenDeployer know it should consume the token that was just spent.
     private Action _onConfirmed;
 
+    // Set for an aim-only placement: the pick goes here instead of placing anything.
+    private Action<PlacementData> _onAimed;
+
     private Vector3 _cursorPosition;
     private EconomyManager _economy;
 
@@ -118,6 +121,33 @@ public partial class RitualPlacer : Node, IFieldHintSource
         {
             BeginRitualGhost();
         }
+    }
+
+    // Only the aim step, for a Ritual already standing - an edit that gave it Bearing or Anchor. The
+    // preview stands where it does and resolves against its owner's gear, as the host will.
+    public void BeginAimOnly(Ritual ritual, Godot.Collections.Array<Rune> runes, Action<PlacementData> onAimed)
+    {
+        if (IsPlacing)
+        {
+            return;
+        }
+
+        _pendingSpell = ritual.Spell;
+        _pendingRunes = runes;
+        _ownerSheet = PlayerProfiles.Get(ritual.OwnerId).SelectedSheet;
+        _pendingContext = SpellInstance.ResolvePreview(ritual.Spell, runes, _ownerSheet);
+        _flow = ritual.Spell.CreatePlacementFlow(this, _pendingContext);
+        _onAimed = onAimed;
+        _confirmHeldSinceStart = Input.IsActionPressed("confirm_placement");
+
+        IsPlacing = true;
+        LevelContext.Current.RitualRoster.BeginGhost();
+        EventBus.Instance.EmitSignal(EventBus.SignalName.PlacementModeChanged, true);
+
+        BeginRitualGhost();
+        _ghost.GlobalPosition = ritual.GlobalPosition;
+        LevelContext.Current.RitualRoster.MoveGhost(ritual.GlobalPosition);
+        BeginAiming();
     }
 
     public void AddHints(List<Hint> hints)
@@ -399,6 +429,15 @@ public partial class RitualPlacer : Node, IFieldHintSource
 
     private void ConfirmPlacement()
     {
+        if (_onAimed != null)
+        {
+            Action<PlacementData> onAimed = _onAimed;
+            PlacementData pick = _aimPick;
+            EndPlacement();
+            onAimed(pick);
+            return;
+        }
+
         // A spell with placement picks of its own (Ice Wall) can't take a fixed direction or spot, so
         // at most one of these is set.
         LevelContext.Current.RitualRoster.RequestPlacement(_pendingSpell, _pendingRunes, _ghost.GlobalTransform, _flow.Data ?? _aimPick, _onConfirmed);
@@ -430,6 +469,7 @@ public partial class RitualPlacer : Node, IFieldHintSource
         _aimPick = null;
 
         _onConfirmed = null;
+        _onAimed = null;
         IsPlacing = false;
         EventBus.Instance.EmitSignal(EventBus.SignalName.PlacementModeChanged, false);
     }

@@ -70,8 +70,7 @@ public partial class BuildMenu
         !_build.ConflictsWithOtherSocket(rune, _socketBeingAssigned)
         && (RuneCatalog.IsAvailable(rune) || (IsEditing && !IsEditingOthers && _editing.RuneSlots.Contains(rune)))
         && !(IsAuthoringToken && IsLimited(rune))
-        && !(IsEditingOthers && IsLimited(rune))
-        && !(IsEditing && NeedsNewAim(rune));
+        && !(IsEditingOthers && IsLimited(rune));
 
     private void ShowBucketRing(int highlighted = -1)
     {
