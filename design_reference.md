@@ -46,11 +46,14 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Party section in the pause menu** ([architecture.md](docs/design/architecture.md), Multiplayer).
-2. **Closing the Steam lobby to joins mid-match** ([architecture.md](docs/design/architecture.md), Multiplayer).
-3. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.
-4. **The missing reactions** ([reactions.md](docs/design/reactions.md)) — Blister and Scalding Zone.
-5. **Design the Elementalist.**
+1. **Wall visuals, cheap** ([spells.md](docs/design/spells.md), Ice Wall and Earth Wall) — no new art, mostly inside `EarthWall`/`IceWall` and their segment meshes:
+   - **Earth Wall:** a random twist and 2–4° lean per column (from the existing seeded random, so every machine matches); columns rising from the ground over ~0.3s, staggered along the wall, with dust if there's an effect to reuse; darker base and lighter top, roughness 1 and ±5% brightness per column; a few small rubble chunks at each column's foot; a breach that also sinks the shell 20–30cm and darkens it, so it reads as rubble rather than a ghost.
+   - **Ice Wall:** crystal-shaped spikes — diamond-tipped, faceted points, sharper than Earth's flat-topped columns; an ice material (slight transparency, rim, clearcoat, faint emission); seeded height, lean and spin jitter per spike; spikes growing in on cast; shattering on break or expiry, reusing the enemy ice-shards death effect; a pale frost disc or decal under each spike.
+2. **Party section in the pause menu** ([architecture.md](docs/design/architecture.md), Multiplayer).
+3. **Closing the Steam lobby to joins mid-match** ([architecture.md](docs/design/architecture.md), Multiplayer).
+4. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.
+5. **The missing reactions** ([reactions.md](docs/design/reactions.md)) — Blister and Scalding Zone.
+6. **Design the Elementalist.**
 
 ## Backlog
 
