@@ -28,6 +28,8 @@ public partial class IceWallSpell : Spell
         context.CastEffect = new WallCastEffect();
         context.Wall = new WallCastData
         {
+            CreateWall = () => new IceWall(),
+            SegmentMesh = IceWall.SegmentMesh,
             SegmentScene = SegmentScene,
             SegmentWidth = BaseSegmentWidth,
             SegmentHealth = BaseSegmentHealth,

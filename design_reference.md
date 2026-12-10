@@ -46,12 +46,11 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Earth Wall** ([enemies.md](docs/design/enemies.md), Lane steering and Earth Wall) — designed; lane steering itself is built. Navmesh re-baking on Ritual placement shares its machinery.
-2. **Party section in the pause menu** ([architecture.md](docs/design/architecture.md), Multiplayer).
-3. **Closing the Steam lobby to joins mid-match** ([architecture.md](docs/design/architecture.md), Multiplayer).
-4. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.
-5. **The missing reactions** ([reactions.md](docs/design/reactions.md)) — Blister and Scalding Zone.
-6. **Design the Elementalist.**
+1. **Party section in the pause menu** ([architecture.md](docs/design/architecture.md), Multiplayer).
+2. **Closing the Steam lobby to joins mid-match** ([architecture.md](docs/design/architecture.md), Multiplayer).
+3. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.
+4. **The missing reactions** ([reactions.md](docs/design/reactions.md)) — Blister and Scalding Zone.
+5. **Design the Elementalist.**
 
 ## Backlog
 
@@ -64,7 +63,8 @@ Designed or noted but not scheduled. Each is described where it lives.
 - **Limited-copy runes** — none exist yet; when they do, a master list of which runes are limited, read by the build menu's limited check instead of the player's own rune entries (so a teammate editing your Ritual sees your limited runes as locked).
 - **Spells & runes** — planned spells; a wall-explodes-on-break rune; the rune ideas in [runes.md](docs/design/runes.md).
 - **Reactions** — tenacity (Layer 2 of crowd-control limits), only if a CC chain needs it.
-- **Enemies** — wave-end safety net; navmesh re-baking on Ritual placement.
+- **Enemies** — wave-end safety net; enemies routing around Rituals placed after load (runtime cost zones, as Earth Wall uses, may now be the simpler route than re-baking).
+- **Visuals** — a Physical Ritual appearance (`rituals/appearances/`), first needed by Earth Wall.
 - **Items** — stock-gating Legendaries by progression, at the vendor and on drops.
 - **Multiplayer** — syncing a Ritual's aim once a model has a turning part.
 - **Hub** — a real art pass; thumbnails, stats and descriptions in the selection panels.

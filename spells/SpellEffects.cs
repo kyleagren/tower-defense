@@ -21,7 +21,7 @@ public partial class SpellEffects : Node
     private readonly Dictionary<int, GroundSweep> _sweepCopies = new();
 
     // The copies of the host's standing walls, by the name of the Ritual that raised each.
-    private readonly Dictionary<string, IceWall> _wallCopies = new();
+    private readonly Dictionary<string, Wall> _wallCopies = new();
 
     public override void _Ready()
     {
@@ -279,16 +279,16 @@ public partial class SpellEffects : Node
         }
 
         WallCastData data = caster.ResolveWithOwner().Wall;
-        IceWall wall = new IceWall();
+        Wall wall = data.CreateWall();
         caster.SpawnPoint.AddChild(wall);
-        wall.Initialize(data.Start, data.End, data);
+        wall.Initialize(data.Start, data.End, data, caster);
         _wallCopies[casterName] = wall;
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void ReceiveWallBroken(string casterName)
     {
-        if (_wallCopies.Remove(casterName, out IceWall wall) && IsInstanceValid(wall))
+        if (_wallCopies.Remove(casterName, out Wall wall) && IsInstanceValid(wall))
         {
             wall.Break();
         }

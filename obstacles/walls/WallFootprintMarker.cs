@@ -2,21 +2,21 @@ using Godot;
 
 public partial class WallFootprintMarker : StaticBody3D
 {
-    // A thin ice-colored outline on the ground tracing the wall's own footprint, plus a row of
-    // collision boxes standing in for the segments that won't physically exist until the wall
+    // A thin outline in the wall spell's colour on the ground tracing the wall's own footprint, plus a
+    // row of collision boxes standing in for the segments that won't physically exist until the wall
     // actually casts (WallProximityCastTrigger needs an enemy nearby - see WallCastEffect). These sit
     // on PlacementBlocked rather than Obstacles specifically so enemies don't collide with a wall
     // that hasn't triggered yet, while ritual placement checks still treat the space as reserved.
-    public void Initialize(Vector3 start, Vector3 end, float segmentWidth)
+    public void Initialize(Vector3 start, Vector3 end, float segmentWidth, bool contiguous, Color color)
     {
         Vector3 localStart = ToLocal(start);
         Vector3 localEnd = ToLocal(end);
 
-        BuildVisual(localStart, localEnd, segmentWidth);
-        BuildCollision(localStart, localEnd, segmentWidth);
+        BuildVisual(localStart, localEnd, segmentWidth, color);
+        BuildCollision(localStart, localEnd, segmentWidth, contiguous);
     }
 
-    private void BuildVisual(Vector3 localStart, Vector3 localEnd, float segmentWidth)
+    private void BuildVisual(Vector3 localStart, Vector3 localEnd, float segmentWidth, Color color)
     {
         const float BorderThickness = 0.08f;
         float halfWidth = segmentWidth / 2f;
@@ -49,27 +49,27 @@ public partial class WallFootprintMarker : StaticBody3D
         MeshInstance3D visual = new MeshInstance3D
         {
             Mesh = surfaceTool.Commit(),
-            MaterialOverride = PreviewMaterials.WallFootprint
+            MaterialOverride = PreviewMaterials.CreateFlatOverlay(new Color(color.Lightened(0.3f), 0.8f))
         };
 
         AddChild(visual);
     }
 
-    private void BuildCollision(Vector3 localStart, Vector3 localEnd, float segmentWidth)
+    private void BuildCollision(Vector3 localStart, Vector3 localEnd, float segmentWidth, bool contiguous)
     {
         CollisionLayer = PhysicsLayers.PlacementBlocked;
         CollisionMask = 0;
 
-        int segmentCount = IceWall.ComputeSegmentCount(localStart.DistanceTo(localEnd), segmentWidth);
+        int segmentCount = Wall.ComputeSegmentCount(localStart.DistanceTo(localEnd), segmentWidth, contiguous);
 
         for (int i = 0; i < segmentCount; i++)
         {
-            Vector3 ground = IceWall.SegmentPosition(localStart, localEnd, i, segmentCount);
+            Vector3 ground = Wall.SegmentPosition(localStart, localEnd, i, segmentCount);
 
             CollisionShape3D collisionShape = new CollisionShape3D
             {
-                Shape = new BoxShape3D { Size = IceWall.SegmentBoxSize(segmentWidth) },
-                Position = IceWall.SegmentBoxCenter(ground, segmentWidth)
+                Shape = new BoxShape3D { Size = Wall.SegmentBoxSize(segmentWidth) },
+                Position = Wall.SegmentBoxCenter(ground, segmentWidth)
             };
 
             AddChild(collisionShape);

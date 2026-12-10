@@ -1,4 +1,6 @@
 using Godot;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 // An Enemy that walks the navmesh to the objective, can break off to chase the player or attack an
@@ -52,7 +54,13 @@ public partial class WalkingEnemy : Enemy
     private DefendableObjective _objective;
     private MovementMode _movementMode = MovementMode.ApproachingObjective;
     private float _engagementCheckTimer;
-    private IceWall _targetWall;
+    private Wall _targetWall;
+
+    // An Earth Wall this enemy's path runs through - the cheapest way to the objective crosses it, so
+    // it breaks through instead of walking into it.
+    private Wall _pathWall;
+
+    private const float PathSampleSpacing = 0.5f;
     private Ritual _targetRitual;
     private Sentinel _targetSentinel;
     private float _attackCooldown;
@@ -133,6 +141,7 @@ public partial class WalkingEnemy : Enemy
         NavAgent.VelocityComputed += OnVelocityComputed;
         NavAgent.PathMaxDistance = OffPathRepathDistance;
         NavAgent.PathChanged += OnPathChanged;
+        Level.NavigationChanged += OnNavigationChanged;
 
         SetPhysicalBonesCollision(0, 0);
         BuildCrowdControlVisuals();
@@ -194,6 +203,21 @@ public partial class WalkingEnemy : Enemy
             : _skeletonRestRotation;
     }
 
+    public override void _ExitTree()
+    {
+        base._ExitTree();
+        Level.NavigationChanged -= OnNavigationChanged;
+    }
+
+    // A fresh path once it can walk - the same deferral knockback uses. Copies don't path.
+    private void OnNavigationChanged()
+    {
+        if (IsSimulatedHere)
+        {
+            _repathPending = true;
+        }
+    }
+
     public void SetObjective(DefendableObjective objective)
     {
         _objective = objective;
@@ -223,6 +247,38 @@ public partial class WalkingEnemy : Enemy
         {
             _remainingAfter[i] = _remainingAfter[i + 1] + _path[i].DistanceTo(_path[i + 1]);
         }
+
+        _pathWall = _pathLeadsToObjective ? FirstBreachWallOnPath() : null;
+    }
+
+    // Walks the path in short steps and returns the first breach-only wall whose footprint it enters.
+    private Wall FirstBreachWallOnPath()
+    {
+        List<Wall> walls = Level.WallSegments.Active
+            .Select(segment => segment.Wall)
+            .Where(wall => wall.BreachOnly)
+            .Distinct()
+            .ToList();
+
+        for (int i = 1; i < _path.Length && walls.Count > 0; i++)
+        {
+            int steps = Mathf.Max(1, Mathf.CeilToInt(_path[i - 1].DistanceTo(_path[i]) / PathSampleSpacing));
+
+            for (int step = 0; step <= steps; step++)
+            {
+                Vector3 point = _path[i - 1].Lerp(_path[i], (float)step / steps);
+
+                foreach (Wall wall in walls)
+                {
+                    if (wall.FootprintContains(point))
+                    {
+                        return wall;
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     // A fresh path from where the enemy stands now - the agent re-paths on every assignment, even
@@ -240,6 +296,12 @@ public partial class WalkingEnemy : Enemy
         if (!IsSimulatedHere)
         {
             AnimateCopy(delta);
+            return;
+        }
+
+        if (GlobalPosition.Y < GameRules.FallDeathHeight)
+        {
+            Die(Vector3.Zero, DeathStyle.Plain);
             return;
         }
 
@@ -483,30 +545,38 @@ public partial class WalkingEnemy : Enemy
             return;
         }
 
-        IceWallSegment nearestSegment = FindNearestSegment(WallDetectionRange);
-        if (nearestSegment == null)
+        Wall wall = FindNearestSegment(WallDetectionRange)?.Wall ?? NearPathWall();
+        if (wall == null)
         {
             return;
         }
 
-        _targetWall = nearestSegment.Wall;
+        _targetWall = wall;
         _movementMode = MovementMode.AttackingWall;
 
         NavAgent.TargetDesiredDistance = AttackRange;
         NavAgent.TargetPosition = _targetWall.ClosestPointOnWall(GlobalPosition);
     }
 
+    private Wall NearPathWall() =>
+        _pathWall != null && IsInstanceValid(_pathWall) && !_pathWall.IsDestroyed
+        && GlobalPosition.DistanceTo(_pathWall.ClosestPointOnWall(GlobalPosition)) <= WallDetectionRange
+            ? _pathWall
+            : null;
+
     // One scan over the live segments, serving both the "is there any wall worth engaging?"
     // acquire case (wall left null, wide detection range) and the "which segment of the wall I've
     // already committed to can I actually hit?" case (wall set, attack range).
-    private IceWallSegment FindNearestSegment(float maxDistance, IceWall wall = null)
+    private WallSegment FindNearestSegment(float maxDistance, Wall wall = null)
     {
-        IceWallSegment nearest = null;
+        WallSegment nearest = null;
         float bestDistance = maxDistance;
 
-        foreach (IceWallSegment segment in Level.IceWallSegments.Active)
+        foreach (WallSegment segment in Level.WallSegments.Active)
         {
-            if (wall != null && segment.Wall != wall)
+            // Looking for any wall to engage, a breach-only wall doesn't count - only the one a path
+            // runs through does (NearPathWall).
+            if (wall == null ? segment.Wall.BreachOnly : segment.Wall != wall)
             {
                 continue;
             }

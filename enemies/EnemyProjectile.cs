@@ -73,7 +73,7 @@ public partial class EnemyProjectile : Area3D
         QueueFree();
     }
 
-    // Sentinel/IceWallSegment implement IDamageable directly on the collided body; Ritual and
+    // Sentinel/WallSegment implement IDamageable directly on the collided body; Ritual and
     // DefendableObjective's solid collision bodies are children of the actual IDamageable node -
     // same "the raycast reports the child, not the parent" case RitualInteractor already handles.
     private static IDamageable ResolveTarget(Node3D body)

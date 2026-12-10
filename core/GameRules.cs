@@ -4,6 +4,9 @@ public static class GameRules
     public const int MaxTokens = 3;
     public const int PinnedFavoriteSlots = 8;
     public const float RitualReach = 4f;
+
+    // An enemy below this height has fallen off the level - it dies, so a wave can still end.
+    public const float FallDeathHeight = -30f;
     // How much a metre of height counts against a Ritual's range: fully looking up, half looking
     // down - high ground reaches further out, never endlessly far down.
     public const float RitualRangeUpWeight = 1f;

@@ -1,33 +1,54 @@
 using Godot;
 using System.Collections.Generic;
 
-public partial class IceWall : Node3D
+// A line of segments standing between two points, and one entity for health and targeting: damage to
+// any segment drains one shared pool, and every segment breaks together. Ice Wall and Earth Wall add
+// their own rules on top and decide how their segments look.
+public abstract partial class Wall : Node3D
 {
     [Signal] public delegate void ExpiredEventHandler();
     [Signal] public delegate void DestroyedEventHandler();
 
-    private readonly List<IceWallSegment> _segments = new List<IceWallSegment>();
+    private readonly List<WallSegment> _segments = new();
     private Vector3 _start;
     private Vector3 _end;
     private float _currentHealth;
-    private float _durationRemaining;
-    private bool _hasDuration;
 
     public bool IsDestroyed => _currentHealth <= 0f;
 
-    public void Initialize(Vector3 start, Vector3 end, WallCastData data)
+    protected IReadOnlyList<WallSegment> Segments => _segments;
+
+    // Attacked only by enemies whose path runs through it, never by ones that merely pass near.
+    public virtual bool BreachOnly => false;
+
+    // Whether a point lies under the wall's travel-cost footprint - false for a wall without one.
+    public virtual bool FootprintContains(Vector3 point) => false;
+
+    // The Ritual that raised it.
+    protected Ritual Caster { get; private set; }
+
+    protected abstract Material SegmentMaterial { get; }
+
+    // Anything a kind of wall sets up beyond its segments and health.
+    protected virtual void OnInitialized(Vector3 start, Vector3 end, WallCastData data)
+    {
+    }
+
+    public void Initialize(Vector3 start, Vector3 end, WallCastData data, Ritual caster)
     {
         _start = start;
         _end = end;
+        Caster = caster;
 
-        int segmentCount = ComputeSegmentCount(start.DistanceTo(end), data.SegmentWidth);
+        int segmentCount = ComputeSegmentCount(start.DistanceTo(end), data.SegmentWidth, data.Contiguous);
 
         for (int i = 0; i < segmentCount; i++)
         {
-            IceWallSegment segment = data.SegmentScene.Instantiate<IceWallSegment>();
+            Vector3 ground = SegmentPosition(start, end, i, segmentCount);
+            WallSegment segment = data.SegmentScene.Instantiate<WallSegment>();
             AddChild(segment);
-            segment.GlobalPosition = SegmentPosition(start, end, i, segmentCount);
-            segment.Initialize(this, data.SegmentWidth);
+            segment.GlobalPosition = ground;
+            segment.Initialize(this, data.SegmentWidth, data.SegmentMesh(data.SegmentWidth, ground), SegmentMaterial);
             _segments.Add(segment);
         }
 
@@ -35,8 +56,7 @@ public partial class IceWall : Node3D
         // own, but damage anywhere drains one shared pool, and every segment breaks together.
         _currentHealth = data.SegmentHealth * segmentCount;
 
-        _hasDuration = data.WallDuration.Value > 0f;
-        _durationRemaining = data.WallDuration.Value;
+        OnInitialized(start, end, data);
     }
 
     // Also one entity for targeting: the point along the wall's own line nearest an arbitrary
@@ -71,26 +91,17 @@ public partial class IceWall : Node3D
         }
     }
 
-    public override void _Process(double delta)
+    // Gone without being broken through - an Ice Wall running out of time.
+    protected void Expire()
     {
-        if (!_hasDuration)
-        {
-            return;
-        }
-
-        _durationRemaining -= (float)delta;
-        if (_durationRemaining <= 0f)
-        {
-            _hasDuration = false;
-            _currentHealth = 0f;
-            EmitSignal(SignalName.Expired);
-            Break();
-        }
+        _currentHealth = 0f;
+        EmitSignal(SignalName.Expired);
+        Break();
     }
 
-    public void Break()
+    public virtual void Break()
     {
-        foreach (IceWallSegment segment in _segments)
+        foreach (WallSegment segment in _segments)
         {
             if (IsInstanceValid(segment))
             {
@@ -101,19 +112,18 @@ public partial class IceWall : Node3D
         QueueFree();
     }
 
-    // --- Shared segment layout -------------------------------------------------------------
+    // --- Shared segment layout ---
     //
-    // Everything that has to agree on where a wall's segments sit goes through these: the real
-    // wall (above), the placement ghosts and overlap checks (RitualPlacer), the reserved-footprint
-    // collision (WallFootprintMarker), and the placement preview meshes (WallPlacementPreview).
-    // None of them re-derive the lerp, box size or vertical offset themselves, so changing segment
-    // spacing is one edit rather than five that have to agree.
+    // Everything that has to agree on where a wall's segments sit goes through these: the real wall,
+    // the placement ghosts and overlap checks, the reserved-footprint collision (WallFootprintMarker)
+    // and the placement preview meshes. None re-derive the lerp, box size or vertical offset
+    // themselves, so changing segment spacing is one edit rather than five that have to agree.
 
-    // Adds a new segment as soon as the total empty space along the wall would reach one
-    // segment's width, rather than capping the gap between any single pair of segments.
-    public static int ComputeSegmentCount(float distance, float segmentWidth)
+    // Adds a new segment as soon as the total empty space along the wall would reach one segment's
+    // width. A contiguous wall has one more, so neighbours are never further apart than a width.
+    public static int ComputeSegmentCount(float distance, float segmentWidth, bool contiguous)
     {
-        int count = Mathf.CeilToInt(distance / segmentWidth);
+        int count = Mathf.CeilToInt(distance / segmentWidth) + (contiguous ? 1 : 0);
         return Mathf.Max(2, count);
     }
 
@@ -129,8 +139,8 @@ public partial class IceWall : Node3D
         return start.Lerp(end, t);
     }
 
-    // Matches the collision box IceWallSegment.Initialize builds for a real segment, so a
-    // reserved footprint or a placement overlap test occupies exactly the space the wall will.
+    // Matches the collision box WallSegment.Initialize builds for a real segment, so a reserved
+    // footprint or a placement overlap test occupies exactly the space the wall will.
     public static Vector3 SegmentBoxSize(float segmentWidth)
     {
         return new Vector3(segmentWidth, segmentWidth * 2f, segmentWidth);

@@ -6,7 +6,7 @@ using System.Collections.Generic;
 //
 // Membership means "alive and interactable," not "in the tree" - an Enemy leaves the moment it
 // dies, so ragdolls waiting on their cleanup timer are never considered as targets, and an
-// IceWallSegment leaves on Break() rather than waiting for its deferred QueueFree to land.
+// WallSegment leaves on Break() rather than waiting for its deferred QueueFree to land.
 public class ActiveRegistry<T>
 {
     private readonly List<T> _active = new List<T>();

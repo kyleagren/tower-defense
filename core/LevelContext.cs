@@ -1,4 +1,5 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 
 // Everything that belongs to one loaded scene - the hub or a level: the live-instance registries,
@@ -12,7 +13,7 @@ public partial class LevelContext : Node
     public static LevelContext Current { get; private set; }
 
     public ActiveRegistry<Enemy> Enemies { get; } = new();
-    public ActiveRegistry<IceWallSegment> IceWallSegments { get; } = new();
+    public ActiveRegistry<WallSegment> WallSegments { get; } = new();
     public ActiveRegistry<FloatingCombatText> FloatingCombatTexts { get; } = new();
     public ActiveRegistry<Ritual> Rituals { get; } = new();
     public ActiveRegistry<WorldItem> WorldItems { get; } = new();
@@ -32,6 +33,12 @@ public partial class LevelContext : Node
 
     public bool IsCombatTime => Match?.Phase == GamePhase.Combat;
 
+    // The wave the current phase belongs to: the coming one in Planning and Build, the running one in
+    // Combat. Always 0 in the hub.
+    public int WaveServed => Match == null ? 0
+        : Match.Phase == GamePhase.Combat ? Match.WavesStarted
+        : Match.WavesStarted + 1;
+
     // The level's mana, capacity and gold earned. Unlimited in the hub.
     public EconomyManager Economy { get; set; }
 
@@ -49,6 +56,15 @@ public partial class LevelContext : Node
 
     // The objective PostGame loot sprays from. Null in a scene with no match.
     public DefendableObjective PrimaryObjective { get; set; }
+
+    // The level's costed floor map, for adding and removing zones at runtime. Null in a scene without one.
+    public CostedNavigationRegion Navigation { get; set; }
+
+    // After a runtime zone change has reached the navigation map - lanes, previews and walking
+    // enemies refresh their paths off it.
+    public event Action NavigationChanged;
+
+    public void NotifyNavigationChanged() => NavigationChanged?.Invoke();
 
     // Where anything the level creates at runtime goes - projectiles, placed Rituals, dropped items,
     // effects - so it's freed with the level. LevelContext sits directly under the level's root.

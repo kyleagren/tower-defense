@@ -1,13 +1,14 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 
-// Owns every visual shown while an ice wall is being placed: the run of segment ghosts, the
+// Owns every visual shown while a wall is being placed: the run of segment ghosts, the
 // flat-capped rectangular zone the linked ritual must sit inside, and the floating cost label.
 //
 // Segment meshes are reused between frames rather than freed and rebuilt — placement updates every
 // physics frame, and a long wall would otherwise churn hundreds of nodes per second while the
-// cursor sits still. All segments share one CylinderMesh, since their size only depends on the
-// spell's SegmentWidth.
+// cursor sits still. All segments share one mesh, since their size only depends on the spell's
+// SegmentWidth.
 public partial class WallPlacementPreview : Node3D
 {
     private const float BorderThickness = 0.3f;
@@ -17,7 +18,11 @@ public partial class WallPlacementPreview : Node3D
     private MeshInstance3D _rangeBorder;
     private Label3D _costLabel;
 
-    private CylinderMesh _segmentMesh;
+    // Set before the first update: which kind of wall's segments to show. A copy of another player's
+    // wall leaves it unset and shows Ice Wall's.
+    public Func<float, Vector3, Mesh> SegmentMesh { get; set; } = IceWall.SegmentMesh;
+
+    private Mesh _segmentMesh;
     private float _segmentMeshWidth = -1f;
     private bool _frozen;
 
@@ -46,9 +51,10 @@ public partial class WallPlacementPreview : Node3D
 
         for (int i = 0; i < segmentCount; i++)
         {
-            Vector3 ground = IceWall.SegmentPosition(start, end, i, segmentCount);
+            Vector3 ground = Wall.SegmentPosition(start, end, i, segmentCount);
 
-            _segmentMeshes[i].Position = IceWall.SegmentBoxCenter(ground, segmentWidth);
+            // Standing on the ground by its own height, as a real segment's mesh does.
+            _segmentMeshes[i].Position = ground + Vector3.Up * -_segmentMesh.GetAabb().Position.Y;
             _segmentMeshes[i].MaterialOverride = FixedSegmentMaterial ?? (allValid ? PreviewMaterials.Valid : PreviewMaterials.Invalid);
         }
     }
@@ -114,17 +120,13 @@ public partial class WallPlacementPreview : Node3D
         }
     }
 
-    private CylinderMesh GetSegmentMesh(float width)
+    // One mesh for every preview segment, rebuilt only when the width changes - the preview updates
+    // every frame. Built at the origin, so a wall whose segments vary by position shows them alike here.
+    private Mesh GetSegmentMesh(float width)
     {
         if (_segmentMesh == null || !Mathf.IsEqualApprox(_segmentMeshWidth, width))
         {
-            _segmentMesh = new CylinderMesh
-            {
-                TopRadius = 0f,
-                BottomRadius = width / 2f,
-                Height = width * 2f,
-                RadialSegments = 4
-            };
+            _segmentMesh = SegmentMesh(width, Vector3.Zero);
             _segmentMeshWidth = width;
         }
 

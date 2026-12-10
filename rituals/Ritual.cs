@@ -41,6 +41,13 @@ public partial class Ritual : Node3D, IDamageable
     public int ManaCost { get; private set; }
     public int CapacityCost { get; private set; }
 
+    // The wave its most recent cast was for (LevelContext.WaveServed), or -1 before the first. Host only.
+    public int WaveOfLastCast { get; private set; } = -1;
+
+    // Shrouded while its Earth Wall is down, whatever its runes say - so a breach doesn't hand enemies
+    // the Ritual behind it next.
+    private bool _shroudedWhileWallDown;
+
     // What the placer picked - an Ice Wall's endpoints, a direction, a spot - kept so an edit can
     // rebuild the Ritual exactly where and how it stands.
     public PlacementData Placement { get; private set; }
@@ -57,7 +64,13 @@ public partial class Ritual : Node3D, IDamageable
 
     public void TakeDamage(Hit hit) => Health.TakeDamage(hit);
 
-    public bool IsShrouded => IsConfigured && ResolveWithOwner().Shrouded;
+    public bool IsShrouded => IsConfigured && (_shroudedWhileWallDown || ResolveWithOwner().Shrouded);
+
+    public void SetShroudedWhileWallDown(bool shrouded)
+    {
+        _shroudedWhileWallDown = shrouded;
+        ApplyShroud();
+    }
 
     // So a CastEffect can act on the target this Ritual already picked rather than searching again.
     public Enemy CurrentTarget => Targeting.Current;
@@ -297,6 +310,7 @@ public partial class Ritual : Node3D, IDamageable
         context.ResonancePulse = new ResonancePulse { Origin = GlobalPosition, Caster = this };
         context.ChosenTarget = Targeting.Current;
         Stats.RecordCast();
+        WaveOfLastCast = LevelContext.Current.WaveServed;
         effect.Cast(context, SpawnPoint, this);
 
         if (effect.IsOngoing)

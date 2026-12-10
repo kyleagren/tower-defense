@@ -29,6 +29,7 @@ public partial class EnemySpawner : Node3D
     {
         _level.EnemySpawners.Remove(Id);
         EventBus.Instance.GamePhaseChanged -= OnGamePhaseChanged;
+        _level.NavigationChanged -= OnNavigationChanged;
     }
 
     public override async void _Ready()
@@ -63,8 +64,15 @@ public partial class EnemySpawner : Node3D
         // In _Ready, not _EnterTree: the match is created in WaveController's _EnterTree, which may run after ours.
         EventBus.Instance.GamePhaseChanged += OnGamePhaseChanged;
         OnGamePhaseChanged(_level.Match.Phase);
+        _level.NavigationChanged += OnNavigationChanged;
 
         await NavigationReady.WaitFor(this, TryBuildLane, $"EnemySpawner '{Id}'");
+    }
+
+    // A failed query keeps the lane it had.
+    private void OnNavigationChanged()
+    {
+        TryBuildLane();
     }
 
     // Which way an enemy faces as it steps out - down the lane. Zero until the lane exists.

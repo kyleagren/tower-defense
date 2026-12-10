@@ -1,6 +1,6 @@
 using Godot;
 
-// Ice Wall's placement: the wall's start, then its end, then a linked Ritual inside the flat-capped
+// A wall's placement (Ice Wall, Earth Wall): the wall's start, then its end, then a linked Ritual inside the flat-capped
 // zone within Range of the wall's line. Each prospective segment is checked against obstacles and
 // affordability as the wall is dragged out, and the whole preview flips red if any fails.
 public class WallPlacementFlow : PlacementFlow
@@ -27,7 +27,7 @@ public class WallPlacementFlow : PlacementFlow
     {
         _placer = placer;
         _context = context;
-        _preview = new WallPlacementPreview();
+        _preview = new WallPlacementPreview { SegmentMesh = WallData.SegmentMesh };
         LevelContext.Current.LevelRoot.AddChild(_preview);
         _roster = LevelContext.Current.RitualRoster;
         _economy = LevelContext.Current.Economy;
@@ -37,15 +37,15 @@ public class WallPlacementFlow : PlacementFlow
     public override bool ShowsRangeIndicator => false;
     public override PlacementData Data => _data;
 
-    private WallCastData Wall => _context.Wall;
+    private WallCastData WallData => _context.Wall;
 
     public override void UpdatePoints(Vector3 cursor, bool confirmPressed)
     {
         if (_stage == Stage.Start)
         {
             bool[] startValid = ComputeSegmentValidity(cursor, cursor, ComputeAffordableChargedSegments());
-            _preview.UpdateWall(cursor, cursor, Wall.SegmentWidth, startValid);
-            _roster.MoveWallGhost(cursor, cursor, Wall.SegmentWidth);
+            _preview.UpdateWall(cursor, cursor, WallData.SegmentWidth, startValid);
+            _roster.MoveWallGhost(cursor, cursor, WallData.SegmentWidth);
 
             if (confirmPressed)
             {
@@ -56,14 +56,14 @@ public class WallPlacementFlow : PlacementFlow
             return;
         }
 
-        int segmentCount = IceWall.ComputeSegmentCount(_start.DistanceTo(cursor), Wall.SegmentWidth);
+        int segmentCount = Wall.ComputeSegmentCount(_start.DistanceTo(cursor), WallData.SegmentWidth, WallData.Contiguous);
         int affordableChargedSegments = ComputeAffordableChargedSegments();
 
         bool[] segmentValid = ComputeSegmentValidity(_start, cursor, affordableChargedSegments);
-        _preview.UpdateWall(_start, cursor, Wall.SegmentWidth, segmentValid);
-        _roster.MoveWallGhost(_start, cursor, Wall.SegmentWidth);
+        _preview.UpdateWall(_start, cursor, WallData.SegmentWidth, segmentValid);
+        _roster.MoveWallGhost(_start, cursor, WallData.SegmentWidth);
 
-        bool affordable = IceWall.ChargedSegmentCount(segmentCount) <= affordableChargedSegments;
+        bool affordable = Wall.ChargedSegmentCount(segmentCount) <= affordableChargedSegments;
         bool placementValid = affordable && System.Array.TrueForAll(segmentValid, v => v);
         ShowProjectedCost(_start, cursor, segmentCount, placementValid);
 
@@ -73,7 +73,7 @@ public class WallPlacementFlow : PlacementFlow
             _data = new WallPlacementData(_start, _end);
             _stage = Stage.Done;
             _preview.Freeze(_start, _end, _context.Range.Value);
-            _roster.FreezeWallGhost(_start, _end, Wall.SegmentWidth, _context.Range.Value);
+            _roster.FreezeWallGhost(_start, _end, WallData.SegmentWidth, _context.Range.Value);
         }
     }
 
@@ -94,20 +94,20 @@ public class WallPlacementFlow : PlacementFlow
     // second at rest.
     private bool[] ComputeSegmentValidity(Vector3 start, Vector3 end, int affordableChargedSegments)
     {
-        int segmentCount = IceWall.ComputeSegmentCount(start.DistanceTo(end), Wall.SegmentWidth);
+        int segmentCount = Wall.ComputeSegmentCount(start.DistanceTo(end), WallData.SegmentWidth, WallData.Contiguous);
         bool[] valid = new bool[segmentCount];
 
-        PhysicsShapeQueryParameters3D query = GetSegmentQuery(Wall.SegmentWidth);
+        PhysicsShapeQueryParameters3D query = GetSegmentQuery(WallData.SegmentWidth);
         PhysicsDirectSpaceState3D spaceState = _placer.Character.GetWorld3D().DirectSpaceState;
 
         for (int i = 0; i < segmentCount; i++)
         {
-            Vector3 ground = IceWall.SegmentPosition(start, end, i, segmentCount);
-            query.Transform = new Transform3D(Basis.Identity, IceWall.SegmentBoxCenter(ground, Wall.SegmentWidth));
+            Vector3 ground = Wall.SegmentPosition(start, end, i, segmentCount);
+            query.Transform = new Transform3D(Basis.Identity, Wall.SegmentBoxCenter(ground, WallData.SegmentWidth));
 
             // Segment i is part of a wall i + 1 segments long, which is what it has to afford.
             bool overlaps = spaceState.IntersectShape(query).Count > 0;
-            valid[i] = IceWall.ChargedSegmentCount(i + 1) <= affordableChargedSegments && !overlaps;
+            valid[i] = Wall.ChargedSegmentCount(i + 1) <= affordableChargedSegments && !overlaps;
         }
 
         return valid;
@@ -127,11 +127,11 @@ public class WallPlacementFlow : PlacementFlow
             };
         }
 
-        _segmentQueryBox.Size = IceWall.SegmentBoxSize(segmentWidth);
+        _segmentQueryBox.Size = Wall.SegmentBoxSize(segmentWidth);
         return _segmentQuery;
     }
 
-    // How many charged segments (see IceWall.ChargedSegmentCount) are still affordable on top of the
+    // How many charged segments (see Wall.ChargedSegmentCount) are still affordable on top of the
     // base, given currently-held Mana and remaining Capacity. Negative means even the base - the
     // shortest possible wall - is out of reach.
     private int ComputeAffordableChargedSegments()
@@ -143,8 +143,8 @@ public class WallPlacementFlow : PlacementFlow
             return int.MaxValue;
         }
 
-        float manaPerSegment = Wall.ManaCostPerSegment * _context.ManaCost.Multiplier;
-        float capacityPerSegment = Wall.CapacityCostPerSegment * _context.CapacityCost.Multiplier;
+        float manaPerSegment = WallData.ManaCostPerSegment * _context.ManaCost.Multiplier;
+        float capacityPerSegment = WallData.CapacityCostPerSegment * _context.CapacityCost.Multiplier;
         int capacityRemaining = economy.MaxCapacity - economy.CapacityUsed;
 
         int manaMax = manaPerSegment > 0f
@@ -160,24 +160,24 @@ public class WallPlacementFlow : PlacementFlow
 
     private void ShowProjectedCost(Vector3 start, Vector3 end, int segmentCount, bool affordable)
     {
-        int chargedSegments = IceWall.ChargedSegmentCount(segmentCount);
-        float mana = _context.ManaCost.Value + chargedSegments * Wall.ManaCostPerSegment * _context.ManaCost.Multiplier;
-        float capacity = _context.CapacityCost.Value + chargedSegments * Wall.CapacityCostPerSegment * _context.CapacityCost.Multiplier;
+        int chargedSegments = Wall.ChargedSegmentCount(segmentCount);
+        float mana = _context.ManaCost.Value + chargedSegments * WallData.ManaCostPerSegment * _context.ManaCost.Multiplier;
+        float capacity = _context.CapacityCost.Value + chargedSegments * WallData.CapacityCostPerSegment * _context.CapacityCost.Multiplier;
 
         string text = $"Segments: {segmentCount}\nMana: {Mathf.CeilToInt(mana)}   Capacity: {Mathf.CeilToInt(capacity)}";
         _preview.ShowCost(start, end, text, affordable);
     }
 
-    // The wall has no physics presence yet during placement - the real IceWall only exists once an
+    // The wall has no physics presence yet during placement - the real wall only exists once an
     // enemy triggers it, and WallFootprintMarker isn't built until placement is confirmed - so the
     // ghost is checked against the wall's own line directly, at the same segment positions.
     private bool OverlapsOwnWallLine(Vector3 position)
     {
-        int segmentCount = IceWall.ComputeSegmentCount(_start.DistanceTo(_end), Wall.SegmentWidth);
+        int segmentCount = Wall.ComputeSegmentCount(_start.DistanceTo(_end), WallData.SegmentWidth, WallData.Contiguous);
 
         for (int i = 0; i < segmentCount; i++)
         {
-            if (position.DistanceTo(IceWall.SegmentPosition(_start, _end, i, segmentCount)) < Wall.SegmentWidth)
+            if (position.DistanceTo(Wall.SegmentPosition(_start, _end, i, segmentCount)) < WallData.SegmentWidth)
             {
                 return true;
             }

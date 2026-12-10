@@ -10,7 +10,6 @@ public static class PreviewMaterials
 
     public static readonly StandardMaterial3D RangeFill = CreateFlatOverlay(new Color(0.3f, 0.6f, 1f, 0.25f));
     public static readonly StandardMaterial3D RangeBorder = CreateFlatOverlay(new Color(0.5f, 0.8f, 1f, 0.9f));
-    public static readonly StandardMaterial3D WallFootprint = CreateFlatOverlay(new Color(0.6f, 0.9f, 1f, 0.8f));
 
     public static readonly ShaderMaterial RangeVolume = CreateRangeVolume();
 

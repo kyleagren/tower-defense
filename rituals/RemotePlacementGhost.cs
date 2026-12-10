@@ -62,7 +62,8 @@ public partial class RemotePlacementGhost : Node3D
             AddChild(_wall);
         }
 
-        int segmentCount = IceWall.ComputeSegmentCount(start.DistanceTo(end), segmentWidth);
+        // Which spell it is doesn't travel with the ghost, so every wall shows with the default spacing.
+        int segmentCount = Wall.ComputeSegmentCount(start.DistanceTo(end), segmentWidth, contiguous: false);
         _wall.UpdateWall(start, end, segmentWidth, Enumerable.Repeat(true, segmentCount).ToArray());
         _label.Position = (start + end) / 2f + Vector3.Up * LabelHeight;
         _label.Visible = true;

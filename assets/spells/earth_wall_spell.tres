@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EarthWallSpell" format=3]
+
+[ext_resource type="Script" path="res://spells/EarthWallSpell.cs" id="1_earthwallspell"]
+[ext_resource type="PackedScene" path="res://obstacles/walls/wall_segment.tscn" id="2_segment"]
+
+[resource]
+script = ExtResource("1_earthwallspell")
+WheelOrder = 1
+SegmentScene = ExtResource("2_segment")

@@ -29,11 +29,29 @@ public partial class RoutePreviewEffect : Node3D
 
         EventBus.Instance.GamePhaseChanged += OnGamePhaseChanged;
         OnGamePhaseChanged(_level.Match.Phase);
+        _level.NavigationChanged += RebuildRoutes;
     }
 
     public override void _ExitTree()
     {
         EventBus.Instance.GamePhaseChanged -= OnGamePhaseChanged;
+
+        if (_level != null)
+        {
+            _level.NavigationChanged -= RebuildRoutes;
+        }
+    }
+
+    // Lanes are recomputed when the navigation map changes; the trails follow them.
+    private void RebuildRoutes()
+    {
+        foreach (PathFollow3D[] segments in _routes)
+        {
+            segments[0].GetParent().QueueFree();
+        }
+
+        _routes.Clear();
+        BuildRoutes();
     }
 
     public override void _Process(double delta)
@@ -139,11 +157,15 @@ public partial class RoutePreviewEffect : Node3D
 
             Tween tween = CreateTween();
             tween.TweenProperty(segments[0], "progress_ratio", 1f, TravelDuration);
+            // A rebuild can free this trail mid-pulse.
             tween.TweenCallback(Callable.From(() =>
             {
                 foreach (PathFollow3D segment in segments)
                 {
-                    segment.Visible = false;
+                    if (IsInstanceValid(segment))
+                    {
+                        segment.Visible = false;
+                    }
                 }
             }));
         }

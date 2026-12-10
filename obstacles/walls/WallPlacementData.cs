@@ -22,8 +22,8 @@ public class WallPlacementData : PlacementData
             return;
         }
 
-        int chargedSegments = IceWall.ChargedSegmentCount(
-            IceWall.ComputeSegmentCount(Start.DistanceTo(End), context.Wall.SegmentWidth));
+        int chargedSegments = Wall.ChargedSegmentCount(
+            Wall.ComputeSegmentCount(Start.DistanceTo(End), context.Wall.SegmentWidth, context.Wall.Contiguous));
 
         context.Wall.Start = Start;
         context.Wall.End = End;
@@ -40,6 +40,6 @@ public class WallPlacementData : PlacementData
     {
         WallFootprintMarker marker = new WallFootprintMarker();
         ritual.AddChild(marker);
-        marker.Initialize(Start, End, context.Wall.SegmentWidth);
+        marker.Initialize(Start, End, context.Wall.SegmentWidth, context.Wall.Contiguous, DamageTypeColors.GetForSpell(ritual.Spell));
     }
 }
