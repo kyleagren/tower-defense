@@ -29,6 +29,9 @@ public abstract partial class Wall : Node3D
 
     protected abstract Material SegmentMaterial { get; }
 
+    // Which physics layer its segments sit on: Obstacles blocks everyone.
+    protected virtual uint SegmentLayer => PhysicsLayers.Obstacles;
+
     // Anything a kind of wall sets up beyond its segments and health.
     protected virtual void OnInitialized(Vector3 start, Vector3 end, WallCastData data)
     {
@@ -47,6 +50,7 @@ public abstract partial class Wall : Node3D
             Vector3 ground = SegmentPosition(start, end, i, segmentCount);
             WallSegment segment = data.SegmentScene.Instantiate<WallSegment>();
             AddChild(segment);
+            segment.CollisionLayer = SegmentLayer;
             segment.GlobalPosition = ground;
             segment.Initialize(this, data.SegmentWidth, data.SegmentMesh(data.SegmentWidth, ground), SegmentMaterial);
             _segments.Add(segment);
@@ -54,7 +58,7 @@ public abstract partial class Wall : Node3D
 
         // One entity healthwise: total HP is the sum of what each segment would have had on its
         // own, but damage anywhere drains one shared pool, and every segment breaks together.
-        _currentHealth = data.SegmentHealth * segmentCount;
+        _currentHealth = data.SegmentHealth * PricedSegmentCount(segmentCount, data.Contiguous);
 
         OnInitialized(start, end, data);
     }
@@ -126,6 +130,11 @@ public abstract partial class Wall : Node3D
         int count = Mathf.CeilToInt(distance / segmentWidth) + (contiguous ? 1 : 0);
         return Mathf.Max(2, count);
     }
+
+    // How many segments a wall is priced and given health for. A contiguous wall draws one more than
+    // its spacing needs, purely so its columns meet - that one is free.
+    public static int PricedSegmentCount(int segmentCount, bool contiguous) =>
+        contiguous ? Mathf.Max(2, segmentCount - 1) : segmentCount;
 
     // The base cost covers the shortest possible wall - two segments, since it can't be any
     // shorter - and each segment past that adds its own cost.

@@ -15,4 +15,8 @@ public static class PhysicsLayers
     // raycasts, and blocking placement. Separate from Rituals because a shrouded Ritual leaves that
     // layer to stop blocking movement, and must still be hittable and repairable.
     public const uint RitualHitbox = 1 << 8;       // layer 9
+
+    // Blocks enemies alone - an Earth Wall, which players walk through so they can never wall
+    // themselves in.
+    public const uint EnemyBarrier = 1 << 9;       // layer 10
 }

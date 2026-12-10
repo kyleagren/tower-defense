@@ -22,8 +22,8 @@ public class WallPlacementData : PlacementData
             return;
         }
 
-        int chargedSegments = Wall.ChargedSegmentCount(
-            Wall.ComputeSegmentCount(Start.DistanceTo(End), context.Wall.SegmentWidth, context.Wall.Contiguous));
+        int segmentCount = Wall.ComputeSegmentCount(Start.DistanceTo(End), context.Wall.SegmentWidth, context.Wall.Contiguous);
+        int chargedSegments = Wall.ChargedSegmentCount(Wall.PricedSegmentCount(segmentCount, context.Wall.Contiguous));
 
         context.Wall.Start = Start;
         context.Wall.End = End;

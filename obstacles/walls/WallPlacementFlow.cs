@@ -63,7 +63,7 @@ public class WallPlacementFlow : PlacementFlow
         _preview.UpdateWall(_start, cursor, WallData.SegmentWidth, segmentValid);
         _roster.MoveWallGhost(_start, cursor, WallData.SegmentWidth);
 
-        bool affordable = Wall.ChargedSegmentCount(segmentCount) <= affordableChargedSegments;
+        bool affordable = Wall.ChargedSegmentCount(Wall.PricedSegmentCount(segmentCount, WallData.Contiguous)) <= affordableChargedSegments;
         bool placementValid = affordable && System.Array.TrueForAll(segmentValid, v => v);
         ShowProjectedCost(_start, cursor, segmentCount, placementValid);
 
@@ -107,7 +107,7 @@ public class WallPlacementFlow : PlacementFlow
 
             // Segment i is part of a wall i + 1 segments long, which is what it has to afford.
             bool overlaps = spaceState.IntersectShape(query).Count > 0;
-            valid[i] = Wall.ChargedSegmentCount(i + 1) <= affordableChargedSegments && !overlaps;
+            valid[i] = Wall.ChargedSegmentCount(Wall.PricedSegmentCount(i + 1, WallData.Contiguous)) <= affordableChargedSegments && !overlaps;
         }
 
         return valid;
@@ -160,7 +160,7 @@ public class WallPlacementFlow : PlacementFlow
 
     private void ShowProjectedCost(Vector3 start, Vector3 end, int segmentCount, bool affordable)
     {
-        int chargedSegments = Wall.ChargedSegmentCount(segmentCount);
+        int chargedSegments = Wall.ChargedSegmentCount(Wall.PricedSegmentCount(segmentCount, WallData.Contiguous));
         float mana = _context.ManaCost.Value + chargedSegments * WallData.ManaCostPerSegment * _context.ManaCost.Multiplier;
         float capacity = _context.CapacityCost.Value + chargedSegments * WallData.CapacityCostPerSegment * _context.CapacityCost.Multiplier;
 

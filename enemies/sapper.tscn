@@ -85,7 +85,7 @@ properties/5/replication_mode = 1
 
 [node name="Sapper" type="CharacterBody3D" unique_id=803744385 node_paths=PackedStringArray("NavAgent", "Skeleton", "BoneSimulator", "RootPhysicalBone", "BodyCollision", "HeadCollision", "HeadWeakPoint", "BodyWeakPoint", "ArmLWeakPoint", "ArmRWeakPoint", "LegLWeakPoint", "LegRWeakPoint", "ShoulderAttachment", "StatusMesh", "HealthBar")]
 collision_layer = 2
-collision_mask = 51
+collision_mask = 563
 script = ExtResource("1_enemy")
 CanAttackRituals = true
 RitualDetectionRange = 500.0

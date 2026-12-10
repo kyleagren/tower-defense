@@ -32,7 +32,7 @@ properties/3/replication_mode = 2
 
 [node name="TrainingDummy" type="CharacterBody3D" node_paths=PackedStringArray("BodyCollision", "StatusMesh", "HealthBar", "DpsLabel")]
 collision_layer = 18
-collision_mask = 51
+collision_mask = 563
 script = ExtResource("1_dummy")
 MaxHealth = 1000000.0
 BodyCollision = NodePath("CollisionShape3D")

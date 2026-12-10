@@ -26,6 +26,8 @@ public partial class EarthWall : Wall
 
     protected override Material SegmentMaterial => _material;
 
+    protected override uint SegmentLayer => PhysicsLayers.EnemyBarrier;
+
     // Seeded by where the column stands, so every machine raises the very same ones.
     public static Mesh SegmentMesh(float width, Vector3 groundPosition)
     {

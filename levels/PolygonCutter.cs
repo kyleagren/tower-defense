@@ -6,17 +6,19 @@ using System.Collections.Generic;
 // point on one side only would leave them unconnected.
 public class PolygonCutter
 {
+    // Which side a point is on is exact, so every split is clean. Closeness is handled at the cut: a
+    // point that would land within the snap distance of an edge's end reuses that end, so no edge is
+    // ever too short for the navigation map to tell apart from its neighbour.
+    private const float SideEpsilon = 0.0001f;
+
     private readonly List<Vector3> _vertices;
     private readonly Dictionary<(int, int, int), int> _cutPoints = new();
+    private readonly float _snap;
 
-    // Points closer to a plane than this count as on it, so a cut never makes an edge shorter than the
-    // navigation map can tell apart from its neighbour.
-    private readonly float _onPlane;
-
-    public PolygonCutter(Vector3[] vertices, float onPlane)
+    public PolygonCutter(Vector3[] vertices, float snap)
     {
         _vertices = new List<Vector3>(vertices);
-        _onPlane = onPlane;
+        _snap = snap;
     }
 
     public Vector3[] Vertices => _vertices.ToArray();
@@ -48,8 +50,8 @@ public class PolygonCutter
         for (int i = 0; i < polygon.Length; i++)
         {
             side[i] = plane.DistanceTo(_vertices[polygon[i]]);
-            anyFront |= side[i] > _onPlane;
-            anyBack |= side[i] < -_onPlane;
+            anyFront |= side[i] > SideEpsilon;
+            anyBack |= side[i] < -SideEpsilon;
         }
 
         if (!anyFront || !anyBack)
@@ -65,39 +67,55 @@ public class PolygonCutter
         {
             int next = (i + 1) % polygon.Length;
 
-            if (side[i] >= -_onPlane)
+            if (side[i] >= -SideEpsilon)
             {
-                front.Add(polygon[i]);
+                AddUnlessRepeat(front, polygon[i]);
             }
 
-            if (side[i] <= _onPlane)
+            if (side[i] <= SideEpsilon)
             {
-                back.Add(polygon[i]);
+                AddUnlessRepeat(back, polygon[i]);
             }
 
-            bool crosses = side[i] > _onPlane && side[next] < -_onPlane || side[i] < -_onPlane && side[next] > _onPlane;
+            bool crosses = side[i] > SideEpsilon && side[next] < -SideEpsilon || side[i] < -SideEpsilon && side[next] > SideEpsilon;
 
             if (crosses)
             {
                 int cut = CutPoint(polygon[i], polygon[next], side[i], side[next], planeIndex);
-                front.Add(cut);
-                back.Add(cut);
+                AddUnlessRepeat(front, cut);
+                AddUnlessRepeat(back, cut);
             }
         }
 
-        if (front.Count >= 3)
+        AddIfPolygon(front, output);
+        AddIfPolygon(back, output);
+    }
+
+    // A snapped cut can be the very vertex just added.
+    private static void AddUnlessRepeat(List<int> polygon, int vertex)
+    {
+        if (polygon.Count == 0 || polygon[^1] != vertex)
         {
-            output.Add(front.ToArray());
+            polygon.Add(vertex);
+        }
+    }
+
+    // Closes the loop first: a snapped cut can also repeat the first vertex at the end.
+    private static void AddIfPolygon(List<int> polygon, List<int[]> output)
+    {
+        if (polygon.Count > 1 && polygon[^1] == polygon[0])
+        {
+            polygon.RemoveAt(polygon.Count - 1);
         }
 
-        if (back.Count >= 3)
+        if (polygon.Count >= 3)
         {
-            output.Add(back.ToArray());
+            output.Add(polygon.ToArray());
         }
     }
 
     // Worked out from the edge's lower vertex index, so both polygons sharing the edge get the very
-    // same point rather than two that differ in the last decimal.
+    // same point. Within the snap distance of either end, it is that end.
     private int CutPoint(int a, int b, float sideA, float sideB, int planeIndex)
     {
         (int low, int high, float sideLow, float sideHigh) = a < b ? (a, b, sideA, sideB) : (b, a, sideB, sideA);
@@ -107,9 +125,20 @@ public class PolygonCutter
             return index;
         }
 
-        index = _vertices.Count;
-        _vertices.Add(_vertices[low].Lerp(_vertices[high], sideLow / (sideLow - sideHigh)));
+        float t = sideLow / (sideLow - sideHigh);
+        float length = _vertices[low].DistanceTo(_vertices[high]);
+
+        index = t * length < _snap ? low
+            : (1f - t) * length < _snap ? high
+            : AddVertex(_vertices[low].Lerp(_vertices[high], t));
+
         _cutPoints[(low, high, planeIndex)] = index;
         return index;
+    }
+
+    private int AddVertex(Vector3 position)
+    {
+        _vertices.Add(position);
+        return _vertices.Count - 1;
     }
 }

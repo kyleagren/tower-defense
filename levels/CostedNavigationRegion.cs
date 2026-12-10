@@ -103,8 +103,8 @@ public partial class CostedNavigationRegion : NavigationRegion3D
             allPolygons.Add(baked.GetPolygon(i));
         }
 
-        // A full cell: the map matches edges by snapping their ends to a grid that size, so two points
-        // closer than that can land in the same square.
+        // Cuts snap to an existing corner within a full cell: the map matches edges by snapping their
+        // ends to a grid that size, so two points closer than that can land in the same square.
         PolygonCutter cutter = new(baked.Vertices, baked.CellSize);
         allPolygons = cutter.Cut(allPolygons, CuttingPlanes(zones, baked.CellSize));
         Vector3[] vertices = cutter.Vertices;
