@@ -12,39 +12,23 @@ public partial class IceWall : Wall
     private const int SideCrystals = 2;
 
     private static readonly PackedScene _shardsScene = GD.Load<PackedScene>("res://enemies/death_effects/ice_shards.tscn");
-    private static readonly StandardMaterial3D _material = CreateMaterial();
 
-    private static readonly StandardMaterial3D _frostMaterial = new()
-    {
-        AlbedoColor = new Color(0.9f, 0.97f, 1f, 0.35f),
-        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded
-    };
+    // Saved as resources so the shader warm-up finds them; the colour still comes from DamageTypeColors.
+    private static readonly StandardMaterial3D _material = TintedCrystal();
+    private static readonly Material _frostMaterial = GD.Load<Material>("res://obstacles/walls/ice_wall_frost.tres");
 
     private float _durationRemaining;
     private bool _hasDuration;
 
     protected override Material SegmentMaterial => _material;
 
-    private static StandardMaterial3D CreateMaterial()
+    private static StandardMaterial3D TintedCrystal()
     {
+        StandardMaterial3D material = GD.Load<StandardMaterial3D>("res://obstacles/walls/ice_wall_crystal.tres");
         Color cold = DamageTypeColors.Get(Tag.Cold);
-
-        return new StandardMaterial3D
-        {
-            AlbedoColor = new Color(cold, 0.75f),
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            Roughness = 0.1f,
-            RimEnabled = true,
-            Rim = 0.6f,
-            RimTint = 0.4f,
-            ClearcoatEnabled = true,
-            Clearcoat = 1f,
-            ClearcoatRoughness = 0.1f,
-            EmissionEnabled = true,
-            Emission = cold,
-            EmissionEnergyMultiplier = 0.25f
-        };
+        material.AlbedoColor = new Color(cold, material.AlbedoColor.A);
+        material.Emission = cold;
+        return material;
     }
 
     // Seeded by where it stands, so every machine grows the same crystal.

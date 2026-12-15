@@ -12,6 +12,10 @@ public partial class ShaderWarmup : Node3D
     private const int ItemsPerFrame = 4;
     private const float DistanceFromCamera = 3f;
 
+    // How faded the second drawing of each material is - any amount above zero compiles the same
+    // see-through pipeline.
+    private const float SeeThrough = 0.5f;
+
     // Pipelines stay compiled for the rest of the run.
     public static bool HasRun { get; private set; }
 
@@ -106,14 +110,18 @@ public partial class ShaderWarmup : Node3D
             items.Add(() => CopyScene(path));
         }
 
+        // A node faded through GeometryInstance3D.Transparency - a broken Earth Wall's shell, say -
+        // draws its material in a see-through pipeline of its own, so each is drawn faded too.
         foreach (string path in manifest.MaterialPaths)
         {
             items.Add(() => Load<Material>(path) is Material material ? Display(material) : null);
+            items.Add(() => Load<Material>(path) is Material material ? Display(material, seeThrough: true) : null);
         }
 
         foreach (string path in manifest.ShaderPaths)
         {
             items.Add(() => Load<Shader>(path) is Shader shader ? Display(new ShaderMaterial { Shader = shader }) : null);
+            items.Add(() => Load<Shader>(path) is Shader shader ? Display(new ShaderMaterial { Shader = shader }, seeThrough: true) : null);
         }
 
         return items;
@@ -223,13 +231,17 @@ public partial class ShaderWarmup : Node3D
         return copy;
     }
 
-    private static Node3D Display(Material material)
+    // Particles are never faded that way, so their see-through drawing is skipped.
+    private static Node3D Display(Material material, bool seeThrough = false)
     {
         bool isParticleProcess = material is ParticleProcessMaterial
             || material is ShaderMaterial { Shader: { } shader } && shader.GetMode() == Shader.Mode.Particles;
 
-        return isParticleProcess
-            ? new GpuParticles3D { ProcessMaterial = material, DrawPass1 = _sampleMesh, Amount = 1 }
-            : new MeshInstance3D { Mesh = _sampleMesh, MaterialOverride = material };
+        if (isParticleProcess)
+        {
+            return seeThrough ? null : new GpuParticles3D { ProcessMaterial = material, DrawPass1 = _sampleMesh, Amount = 1 };
+        }
+
+        return new MeshInstance3D { Mesh = _sampleMesh, MaterialOverride = material, Transparency = seeThrough ? SeeThrough : 0f };
     }
 }
