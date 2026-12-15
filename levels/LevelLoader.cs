@@ -74,6 +74,7 @@ public partial class LevelLoader : Node
         }
 
         _pendingScenePath = scenePath;
+        SteamService.Instance.SetLobbyJoinable(false);
         await Cover();
 
         _awaitingConfirmation.Clear();
@@ -349,6 +350,12 @@ public partial class LevelLoader : Node
 
         IsLoading = false;
         _localLoaded = false;
+
+        if (NetworkSession.Instance.IsHost)
+        {
+            SteamService.Instance.SetLobbyJoinable(LevelContext.Current?.Match == null);
+        }
+
         await LoadingScreen.UncoverScreen();
     }
 }

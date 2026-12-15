@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 
 // Shares each player's gear with every other machine - only the resolved stat totals, which are all
-// anyone else needs (a Ritual scales with its owner's), while the items stay in their owner's save.
+// anyone else needs (a Ritual scales with its owner's), while the items stay in their owner's save -
+// and their Steam name.
 // Sent whenever the local player's gear or Sentinel pick changes, and again whenever someone joins.
 public partial class ProfileSync : Node
 {
@@ -39,7 +40,8 @@ public partial class ProfileSync : Node
             sheet.Bonuses.Keys.Select(stat => (int)stat).ToArray(),
             sheet.Bonuses.Values.ToArray(),
             sheet.LocalTotals.Keys.Select(stat => (int)stat).ToArray(),
-            sheet.LocalTotals.Values.ToArray()
+            sheet.LocalTotals.Values.ToArray(),
+            SteamService.Instance.PersonaName
         };
 
         string signature = GD.VarToStr(payload);
@@ -67,7 +69,7 @@ public partial class ProfileSync : Node
             ToStats(payload[1].AsInt32Array(), payload[2].AsFloat32Array()),
             ToStats(payload[3].AsInt32Array(), payload[4].AsFloat32Array()));
 
-        PlayerProfiles.Get(sender).ReceiveSheet((CharacterId)payload[0].AsInt32(), sheet);
+        PlayerProfiles.Get(sender).ReceiveSheet((CharacterId)payload[0].AsInt32(), sheet, payload[5].AsString());
     }
 
     private static Dictionary<StatId, float> ToStats(int[] stats, float[] values)

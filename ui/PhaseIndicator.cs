@@ -1,6 +1,5 @@
 using Godot;
 using System.Linq;
-using System.Text;
 
 public partial class PhaseIndicator : Control
 {
@@ -16,6 +15,7 @@ public partial class PhaseIndicator : Control
     // Null in the hub.
     private MatchState _match;
     private EconomyManager _economy;
+    private string _shownReady;
 
     public override void _Ready()
     {
@@ -56,8 +56,9 @@ public partial class PhaseIndicator : Control
         }
     }
 
-    // Each player's seat, green once they're ready and red until then, then the countdown once the
-    // host has readied. Hidden in Combat, where there's nothing to ready up for.
+    // Each player's name, green once they're ready and red until then, then the countdown once the
+    // host has readied. Hidden in Combat, where there's nothing to ready up for. Names go in through
+    // AddText, which never reads formatting tags, so a Steam name shows exactly as written.
     private void RefreshReady()
     {
         ReadyLabel.Visible = _match.CanReadyUp;
@@ -67,25 +68,32 @@ public partial class PhaseIndicator : Control
             return;
         }
 
-        StringBuilder text = new StringBuilder();
+        var players = NetworkSession.Instance.FilledSeats
+            .OrderBy(seat => seat)
+            .Select(seat => (Name: PlayerProfiles.Get(seat).DisplayName, Ready: _match.ReadyPlayers.Contains(seat)))
+            .ToList();
+        int? countdown = _match.ReadyCountdown.HasValue ? Mathf.CeilToInt(_match.ReadyCountdown.Value) : null;
+        string shown = string.Join("\n", players) + countdown;
 
-        foreach (PlayerId seat in NetworkSession.Instance.FilledSeats.OrderBy(seat => seat))
+        if (shown == _shownReady)
         {
-            bool ready = _match.ReadyPlayers.Contains(seat);
-            Color color = ready ? ReadyColor : NotReadyColor;
-            text.Append($"[color=#{color.ToHtml(false)}]{(ready ? "✓" : "✗")} {seat}[/color]  ");
+            return;
         }
 
-        if (_match.ReadyCountdown.HasValue)
+        _shownReady = shown;
+        ReadyLabel.Clear();
+
+        foreach ((string name, bool ready) in players)
         {
-            text.Append($"{Mathf.CeilToInt(_match.ReadyCountdown.Value)}s");
+            ReadyLabel.PushColor(ready ? ReadyColor : NotReadyColor);
+            ReadyLabel.AddText($"{(ready ? "✓" : "✗")} {name}");
+            ReadyLabel.Pop();
+            ReadyLabel.AddText("  ");
         }
 
-        string result = text.ToString();
-
-        if (ReadyLabel.Text != result)
+        if (countdown.HasValue)
         {
-            ReadyLabel.Text = result;
+            ReadyLabel.AddText($"{countdown}s");
         }
     }
 

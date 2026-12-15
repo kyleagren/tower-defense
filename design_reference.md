@@ -46,11 +46,9 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Party section in the pause menu** ([architecture.md](docs/design/architecture.md), Multiplayer).
-2. **Closing the Steam lobby to joins mid-match** ([architecture.md](docs/design/architecture.md), Multiplayer).
-3. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.
-4. **The missing reactions** ([reactions.md](docs/design/reactions.md)) — Blister and Scalding Zone.
-5. **Design the Elementalist.**
+1. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.
+2. **The missing reactions** ([reactions.md](docs/design/reactions.md)) — Blister and Scalding Zone.
+3. **Design the Elementalist.**
 
 ## Backlog
 
@@ -66,5 +64,5 @@ Designed or noted but not scheduled. Each is described where it lives.
 - **Enemies** — wave-end safety net; enemies routing around Rituals placed after load (runtime cost zones, as Earth Wall uses, may now be the simpler route than re-baking).
 - **Visuals** — a Physical Ritual appearance (`rituals/appearances/`), first needed by Earth Wall; dust as an Earth Wall rises, once there's an effect for it.
 - **Items** — stock-gating Legendaries by progression, at the vendor and on drops.
-- **Multiplayer** — syncing a Ritual's aim once a model has a turning part.
+- **Multiplayer** — syncing a Ritual's aim once a model has a turning part; joining from a game launched by an invite; host migration.
 - **Hub** — a real art pass; thumbnails, stats and descriptions in the selection panels.

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 // One player's persistent character data - loadouts, tokens, which Sentinel they're playing - the
@@ -9,7 +10,10 @@ using System.Linq;
 // happen one way.
 public class PlayerProfile
 {
+    private const int MaxNameLength = 16;
+
     private readonly Dictionary<CharacterId, CharacterSheet> _sheets = new();
+    private string _receivedName = "";
 
     public PlayerProfile(PlayerId id, PlayerSaveData data)
     {
@@ -20,6 +24,19 @@ public class PlayerProfile
     public PlayerId Id { get; }
     public PlayerSaveData Data { get; }
     public bool IsLocal => Id == PlayerProfiles.LocalId;
+
+    // Their Steam name, or their seat (P1-P4) off Steam or before another player's name has arrived.
+    public string DisplayName =>
+        (IsLocal ? SteamService.Instance.PersonaName : _receivedName) is { Length: > 0 } name ? Shortened(name) : Id.ToString();
+
+    // Counted in characters as seen, so an emoji or accented letter is never cut in half.
+    private static string Shortened(string name)
+    {
+        StringInfo characters = new StringInfo(name);
+        return characters.LengthInTextElements <= MaxNameLength
+            ? name
+            : characters.SubstringByTextElements(0, MaxNameLength - 1) + "…";
+    }
 
     public CharacterId SelectedCharacter => Data.LastPlayedCharacter;
     public CharacterSheet SelectedSheet => GetSheet(SelectedCharacter);
@@ -421,11 +438,12 @@ public class PlayerProfile
         }
     }
 
-    // Another player's gear as they last shared it.
-    public void ReceiveSheet(CharacterId character, CharacterSheet sheet)
+    // Another player's gear and name as they last shared them.
+    public void ReceiveSheet(CharacterId character, CharacterSheet sheet, string name)
     {
         Data.LastPlayedCharacter = character;
         _sheets[character] = sheet;
+        _receivedName = name;
         CommitChange();
     }
 

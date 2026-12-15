@@ -2,7 +2,7 @@ using Godot;
 using System.Linq;
 
 // Where another player is about to place: a see-through copy of what they're placing - the wall
-// they're laying out first, for a spell with one, then the Ritual itself - with their seat above it.
+// they're laying out first, for a spell with one, then the Ritual itself - with their name above it.
 // The Ritual eases toward each position they send, since those arrive only several times a second.
 public partial class RemotePlacementGhost : Node3D
 {
@@ -18,7 +18,7 @@ public partial class RemotePlacementGhost : Node3D
     {
         _label = new Label3D
         {
-            Text = owner.ToString(),
+            Text = PlayerProfiles.Get(owner).DisplayName,
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true,
             Visible = false

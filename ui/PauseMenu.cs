@@ -1,7 +1,7 @@
 using Godot;
 
-// Resume / Options / Invite Friends (host, in the hub, with Steam) / Return to Hub (host, in a match)
-// or Leave Session (anyone who joined) / Main Menu / Exit Game. Opened by the pause action, or by Escape when nothing else wanted it. Freezes the game while
+// Resume / Options / Return to Hub (host, in a match) / Main Menu / Exit Game, with the Party panel
+// beside them. Opened by the pause action, or by Escape when nothing else wanted it. Freezes the game while
 // open, unless other players share the session - one player's menu can't stop everyone else's game.
 // Runs with process_mode Always (player_hud.tscn) so it keeps working while the tree it paused is
 // stopped.
@@ -11,12 +11,12 @@ public partial class PauseMenu : Control
 
     [Export] public OptionsMenu Options { get; private set; }
 
+    private HBoxContainer _menu;
     private VBoxContainer _column;
+    private PartyPanel _party;
     private Button _resumeButton;
     private Button _optionsButton;
-    private Button _inviteFriendsButton;
     private Button _returnToHubButton;
-    private Button _leaveSessionButton;
 
     public override void _EnterTree()
     {
@@ -45,17 +45,22 @@ public partial class PauseMenu : Control
         center.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(center);
 
+        _menu = new HBoxContainer();
+        _menu.AddThemeConstantOverride("separation", 32);
+        center.AddChild(_menu);
+
         _column = new VBoxContainer();
         _column.AddThemeConstantOverride("separation", 12);
-        center.AddChild(_column);
+        _menu.AddChild(_column);
 
         _resumeButton = AddButton(_column, "Resume", Close);
         _optionsButton = AddButton(_column, "Options", OpenOptions);
-        _inviteFriendsButton = AddButton(_column, "Invite Friends", SteamService.Instance.InviteFriends);
         _returnToHubButton = AddButton(_column, "Return to Hub", ReturnToHub);
-        _leaveSessionButton = AddButton(_column, "Leave Session", LeaveSession);
         AddButton(_column, "Main Menu", ReturnToMainMenu);
         AddButton(_column, "Exit Game", () => GetTree().Quit());
+
+        _party = new PartyPanel();
+        _menu.AddChild(_party);
 
         Options.Closed += OnOptionsClosed;
         NetworkSession.Instance.SeatsChanged += OnSeatsChanged;
@@ -103,11 +108,9 @@ public partial class PauseMenu : Control
         }
 
         UiPanelStack.CloseAll();
-        bool isHost = NetworkSession.Instance.IsHost;
-        _inviteFriendsButton.Visible = isHost && SteamService.Instance.IsAvailable && LevelContext.Current?.Match == null;
-        _returnToHubButton.Visible = isHost && LevelContext.Current?.Match != null;
-        _leaveSessionButton.Visible = !isHost;
+        _returnToHubButton.Visible = NetworkSession.Instance.IsHost && LevelContext.Current?.Match != null;
         Visible = true;
+        _party.Refresh();
         UiPanelStack.Push(this, Close);
         GetTree().Paused = !PlayerProfiles.IsMultiplayer;
         _resumeButton.GrabFocus();
@@ -135,25 +138,20 @@ public partial class PauseMenu : Control
 
     private void OpenOptions()
     {
-        _column.Visible = false;
+        _menu.Visible = false;
         Options.Open();
     }
 
     // Also fires when a pause toggle closes both at once, by which point this menu is already gone.
     private void OnOptionsClosed()
     {
-        _column.Visible = true;
+        _menu.Visible = true;
 
         if (Visible)
         {
+            _party.Refresh();
             _optionsButton.GrabFocus();
         }
-    }
-
-    private void LeaveSession()
-    {
-        UiPanelStack.CloseAll();
-        NetworkSession.Instance.LeaveSession(LevelLoader.Instance.LoadHub);
     }
 
     // Leaves any session - for a host, that ends it for everyone else too.
