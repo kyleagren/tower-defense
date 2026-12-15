@@ -41,6 +41,20 @@ public partial class WallSegment : StaticBody3D, IDamageable
         BodyCollision.Position = Wall.SegmentBoxCenter(Vector3.Zero, width);
     }
 
+    // Pushes the mesh up out of the ground, with a slight overshoot. Only the look - the collision is
+    // there from the start.
+    public void Rise(float duration, float delay)
+    {
+        Vector3 rest = BodyMesh.Position;
+        BodyMesh.Position = rest + Vector3.Down * BodyMesh.Mesh.GetAabb().Size.Y;
+
+        Tween tween = CreateTween();
+        tween.TweenInterval(delay);
+        tween.TweenProperty(BodyMesh, "position", rest, duration)
+            .SetTrans(Tween.TransitionType.Back)
+            .SetEase(Tween.EaseType.Out);
+    }
+
     public void TakeDamage(Hit hit)
     {
         if (_isBroken)

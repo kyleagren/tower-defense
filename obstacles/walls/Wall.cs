@@ -9,6 +9,10 @@ public abstract partial class Wall : Node3D
     [Signal] public delegate void ExpiredEventHandler();
     [Signal] public delegate void DestroyedEventHandler();
 
+    // How long a segment takes to rise out of the ground, and how far behind its neighbour each starts.
+    private const float RiseTime = 0.3f;
+    private const float RiseStagger = 0.03f;
+
     private readonly List<WallSegment> _segments = new();
     private Vector3 _start;
     private Vector3 _end;
@@ -37,6 +41,17 @@ public abstract partial class Wall : Node3D
     {
     }
 
+    // The same numbers on every machine for a segment standing at this point - for anything about its
+    // look that varies along the wall. salt keeps separate uses from drawing the same numbers.
+    public static RandomNumberGenerator SeededAt(Vector3 groundPosition, int salt = 0) =>
+        new() { Seed = (uint)GD.Hash(groundPosition.Snapped(Vector3.One * 0.01f)) + (uint)salt };
+
+    // Anything about one segment's look beyond its mesh and material - a lean, a twist, details at its
+    // foot. Looks only: collision, health and cost never change here.
+    protected virtual void AddSegmentVisualDetails(WallSegment segment, float width, RandomNumberGenerator random)
+    {
+    }
+
     public void Initialize(Vector3 start, Vector3 end, WallCastData data, Ritual caster)
     {
         _start = start;
@@ -53,6 +68,8 @@ public abstract partial class Wall : Node3D
             segment.CollisionLayer = SegmentLayer;
             segment.GlobalPosition = ground;
             segment.Initialize(this, data.SegmentWidth, data.SegmentMesh(data.SegmentWidth, ground), SegmentMaterial);
+            AddSegmentVisualDetails(segment, data.SegmentWidth, SeededAt(ground, salt: 1));
+            segment.Rise(RiseTime, i * RiseStagger);
             _segments.Add(segment);
         }
 

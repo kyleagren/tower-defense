@@ -3,11 +3,17 @@ using Godot;
 // Earth Wall's own: it stands until broken through, lays a travel cost under its footprint so enemies
 // route around it, and only enemies whose path runs through it attack it. Its segments are rough stone
 // columns - five or six sided, slightly tapered, overlapping, each a little taller or shorter than its
-// neighbours. Broken through, it stands as a translucent shell until the next Build.
+// neighbours, twisted and leaning a little - rising out of the ground with rubble at their feet.
+// Broken through, it sinks a little, darkens and stands as a translucent shell until the next Build.
 public partial class EarthWall : Wall
 {
     private const float HeightVariation = 0.08f;
     private const float TopRadiusFraction = 0.85f;
+    private const float MinLeanDegrees = 2f;
+    private const float MaxLeanDegrees = 4f;
+    private const float BrightnessVariation = 0.05f;
+    private const float ShellSink = 0.25f;
+    private const float ShellSinkTime = 0.4f;
 
     // Drawn wider than their spacing, so neighbours overlap. Only the look - collision, segment count
     // and health stay as the spacing sets them.
@@ -15,7 +21,7 @@ public partial class EarthWall : Wall
 
     private const float ShellTransparency = 0.75f;
 
-    private static readonly StandardMaterial3D _material = new() { AlbedoColor = DamageTypeColors.Get(null) };
+    private static readonly ShaderMaterial _material = CreateMaterial();
 
     private CostedNavigationRegion _navigation;
     private NavCostZone _navZone;
@@ -28,10 +34,17 @@ public partial class EarthWall : Wall
 
     protected override uint SegmentLayer => PhysicsLayers.EnemyBarrier;
 
+    private static ShaderMaterial CreateMaterial()
+    {
+        ShaderMaterial material = new() { Shader = GD.Load<Shader>("res://obstacles/walls/earth_wall.gdshader") };
+        material.SetShaderParameter("base_color", DamageTypeColors.Get(null));
+        return material;
+    }
+
     // Seeded by where the column stands, so every machine raises the very same ones.
     public static Mesh SegmentMesh(float width, Vector3 groundPosition)
     {
-        RandomNumberGenerator random = new() { Seed = (uint)GD.Hash(groundPosition.Snapped(Vector3.One * 0.01f)) };
+        RandomNumberGenerator random = SeededAt(groundPosition);
 
         return new CylinderMesh
         {
@@ -41,6 +54,37 @@ public partial class EarthWall : Wall
             RadialSegments = random.RandiRange(5, 6),
             Rings = 0
         };
+    }
+
+    // A twist and a slight lean per column, a touch of brightness either way, and a little rubble at its foot.
+    protected override void AddSegmentVisualDetails(WallSegment segment, float width, RandomNumberGenerator random)
+    {
+        MeshInstance3D column = segment.BodyMesh;
+        float lean = Mathf.DegToRad(random.RandfRange(MinLeanDegrees, MaxLeanDegrees));
+        float leanToward = random.RandfRange(0f, Mathf.Tau);
+
+        column.Rotation = new Vector3(lean * Mathf.Cos(leanToward), random.RandfRange(0f, Mathf.Tau), lean * Mathf.Sin(leanToward));
+        column.SetInstanceShaderParameter("brightness", 1f + random.RandfRange(-BrightnessVariation, BrightnessVariation));
+        column.SetInstanceShaderParameter("column_height", column.Mesh.GetAabb().Size.Y);
+
+        int chunks = random.RandiRange(2, 3);
+
+        for (int i = 0; i < chunks; i++)
+        {
+            float size = width * random.RandfRange(0.12f, 0.22f);
+            float angle = random.RandfRange(0f, Mathf.Tau);
+
+            MeshInstance3D chunk = new()
+            {
+                Mesh = new BoxMesh { Size = new Vector3(size, size * 0.6f, size * random.RandfRange(0.8f, 1.3f)) },
+                MaterialOverride = _material,
+                Position = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * width * ColumnOverlap * 0.55f + Vector3.Up * size * 0.2f,
+                Rotation = new Vector3(random.RandfRange(-0.4f, 0.4f), random.RandfRange(0f, Mathf.Tau), random.RandfRange(-0.4f, 0.4f))
+            };
+            chunk.SetInstanceShaderParameter("brightness", 0.8f);
+            chunk.SetInstanceShaderParameter("column_height", size);
+            segment.AddChild(chunk);
+        }
     }
 
     protected override void OnInitialized(Vector3 start, Vector3 end, WallCastData data)
@@ -92,6 +136,9 @@ public partial class EarthWall : Wall
             if (IsInstanceValid(segment))
             {
                 segment.Fade(ShellTransparency);
+                segment.BodyMesh.SetInstanceShaderParameter("shell", 1f);
+                segment.CreateTween().TweenProperty(segment.BodyMesh, "position",
+                    segment.BodyMesh.Position + Vector3.Down * ShellSink, ShellSinkTime);
             }
         }
 
