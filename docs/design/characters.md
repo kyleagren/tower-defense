@@ -1,12 +1,23 @@
 # Characters
 
-The player deals direct damage and has their own health, but can't solo-carry the defense. Death is a temporary respawn on a cooldown — an ally can revive faster, or the player can spend mana to skip the wait. Only the objective falling loses the match.
+The player deals direct damage and has their own health, but can't solo-carry the defense. Death is a temporary respawn on a cooldown — an ally can revive faster (Ally revive, below), or the player can spend mana to skip the wait. Only the objective falling loses the match.
 
 - **The wait and the skip both grow with deaths this match**: 5s for the first death, +5s for each after; skipping (Interact) costs 10 mana, +5 per death after the first. Repeated deaths cost more than a single slip. The count resets each level.
 - **While dead** the body is hidden and off every collision layer — enemies walk through it and stop targeting it — and the player can look around but can't move, attack, use abilities, interact or pick tokens. Anything in progress (token pick mode, a placement, an armed Health Link) cancels. A countdown and the skip prompt show on screen, the skip line red when unaffordable.
 - **A wave ending while dead revives outright**, into Build or PostGame alike.
 - **Respawns on the spot, as a stand-in** — dying inside a pack puts you straight back into it, so a proper respawn location is still open.
-- **Ally revive is not built.** `Sentinel.Respawn()` is the hook it will call.
+
+## Ally revive
+
+An ally can stand a downed player back up sooner than the wait.
+
+- **The marker:** where a player fell, a gold ring on the ground and their name above it (through walls, so allies can find them) show on every screen. The downed player's own screen leaves the name off.
+- **Reviving:** an ally within 2.5m of the marker holds Interact for 3s (`GameRules.ReviveReach`, `ReviveHoldSeconds`). No aiming — the nearest downed ally in reach is the one. The hint bar shows **Revive** with its hold square filling, and a disc grows inside the ring on every screen.
+- **Only letting go cancels it** — walking out of reach, opening a panel, or releasing Interact. Taking damage doesn't.
+- **Revived means full health**, the same as any respawn. The death still counts toward the next wait and skip cost.
+- **The downed player's overlay** reads "Being revived by <name>" in place of the countdown; skipping with mana still works.
+- **Interact belongs to reviving** while a downed ally is in reach: it won't activate a manual Ritual or pick up an item until they're out of reach.
+- **Over the network:** the reviver's machine times the hold and tells every machine when it starts and stops; on completion it asks the downed player's own machine to stand them up. With two revivers, whoever finishes first.
 
 **Movement.** No stamina and no cooldowns on either of these for now — both are free to use as often as the player likes.
 

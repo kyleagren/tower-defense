@@ -33,6 +33,17 @@ public partial class Enemy : CharacterBody3D, IDamageable
     private static readonly Dictionary<Tag, StandardMaterial3D> _statusMaterials = BuildStatusMaterials();
 
     private static readonly StandardMaterial3D _frostburnFlashMaterial = CreateTintMaterial(new Color(0.04f, 0.07f, 0.28f));
+    private static readonly StandardMaterial3D _blisterFlashMaterial = CreateTintMaterial(new Color(0.85f, 0.3f, 0.4f));
+
+    private static readonly Material _blisterBubbleMaterial = GD.Load<Material>("res://enemies/visual_effects/blister_bubble.tres");
+    private static readonly PackedScene _blisterPopScene = GD.Load<PackedScene>("res://enemies/death_effects/blister_pop.tscn");
+    private const int BlisterBubbleCount = 4;
+    // Of the body capsule's radius.
+    private const float BlisterBubbleSize = 0.35f;
+    private const float BlisterPulseSpeed = 3f;
+    private const float BlisterPulseAmount = 0.2f;
+
+    private readonly List<MeshInstance3D> _blisterBubbles = new();
     private const float AilmentFlashDuration = 0.1f;
 
     // Burning: a glow over the body and flames up a shell around it. Immolation burns hotter.
@@ -281,6 +292,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
         _statusMeshRestMaterial = StatusMesh?.MaterialOverride;
         Level = LevelContext.Current;
         BuildBurnVisuals();
+        BuildBlisterBubbles();
 
         // Group membership is for editor / remote-debugger inspection only — code paths that need
         // living enemies go through LevelContext.Enemies, which excludes ragdolls.
@@ -321,6 +333,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
 
         UpdateElementalVisual((float)delta); // TODO placeholder: remove once there's a real way to display this.
         UpdateBurnVisual();
+        UpdateBlisterVisual();
     }
 
     // Collected before any subclass adds visuals of its own, so only the body's meshes are found. Weak
@@ -350,6 +363,72 @@ public partial class Enemy : CharacterBody3D, IDamageable
             Visible = false
         };
         AddChild(_flameShell);
+    }
+
+    // A few bubbles half-sunk into the body's surface, shown while a blister waits to pop. Seeded by
+    // name, so they sit in the same places on every machine.
+    private void BuildBlisterBubbles()
+    {
+        if (BodyCollision?.Shape is not CapsuleShape3D capsule)
+        {
+            return;
+        }
+
+        RandomNumberGenerator random = new() { Seed = (ulong)GD.Hash(Name) };
+        float size = capsule.Radius * BlisterBubbleSize;
+        SphereMesh mesh = new() { Radius = size, Height = size * 2f, RadialSegments = 8, Rings = 4, Material = _blisterBubbleMaterial };
+
+        for (int i = 0; i < BlisterBubbleCount; i++)
+        {
+            float angle = random.RandfRange(0f, Mathf.Tau);
+            Vector3 outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            float height = random.RandfRange(-0.3f, 0.3f) * capsule.Height;
+
+            MeshInstance3D bubble = new()
+            {
+                Mesh = mesh,
+                Position = BodyCollision.Position + outward * capsule.Radius + Vector3.Up * height,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Visible = false
+            };
+
+            AddChild(bubble);
+            _blisterBubbles.Add(bubble);
+        }
+    }
+
+    // Every machine, off the synced debuff types. Each bubble swells and shrinks out of step with the others.
+    private void UpdateBlisterVisual()
+    {
+        bool blistered = !_isDead && HasDebuff(DebuffType.Blistered);
+        float time = Time.GetTicksMsec() / 1000f;
+
+        for (int i = 0; i < _blisterBubbles.Count; i++)
+        {
+            MeshInstance3D bubble = _blisterBubbles[i];
+            bubble.Visible = blistered;
+
+            if (blistered)
+            {
+                bubble.Scale = Vector3.One * (1f + BlisterPulseAmount * Mathf.Sin(time * BlisterPulseSpeed + i * 1.7f));
+            }
+        }
+    }
+
+    // Host only, from a Blister being consumed - copies hold no debuffs, so every machine is told.
+    public void ShowBlisterPop()
+    {
+        Rpc(MethodName.ReceiveBlisterPop);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveBlisterPop()
+    {
+        Vector3 size = BodyCollision?.Shape is CapsuleShape3D capsule
+            ? new Vector3(capsule.Radius * 2f, capsule.Height * 0.5f, capsule.Radius * 2f)
+            : Vector3.One * 0.6f;
+
+        DeathParticles.Spawn(_blisterPopScene, new Aabb(CenterMass - size / 2f, size), Vector3.Zero);
     }
 
     private bool IsWeakPoint(MeshInstance3D mesh) =>
@@ -392,18 +471,17 @@ public partial class Enemy : CharacterBody3D, IDamageable
             return;
         }
 
-        // A copy can't resolve a hit. The dealer sees their number and their bar drop straight away;
-        // the host applies the damage and the result syncs back. Death waits for the host.
+        // A copy can't resolve a hit. The dealer's bar drops straight away; the host applies the
+        // damage, sends the dealer their number, and the result syncs back. Death waits for the host.
         if (!IsSimulatedHere)
         {
-            ShowDamageNumber(hit.Damage);
             _predictedHealth = Mathf.Max(DisplayedHealth - hit.Damage.Total, 0f);
             _predictionExpiresAt = Now + HitPredictionSeconds;
             RpcId(1, MethodName.ReceiveForwardedHit, hit.Damage.ToNetwork(), (int)hit.Type, hit.RagdollImpulse);
             return;
         }
 
-        ResolveHit(hit, dealerShowedNumber: false);
+        ResolveHit(hit);
     }
 
     // Credited to whoever sent it. Rune on-hits don't travel: only Rituals carry them, and the host
@@ -424,14 +502,20 @@ public partial class Enemy : CharacterBody3D, IDamageable
             Attribution = AttributionFor(dealer),
             Type = (HitType)type,
             RagdollImpulse = ragdollImpulse
-        }, dealerShowedNumber: true);
+        });
     }
 
-    private void ResolveHit(Hit hit, bool dealerShowedNumber)
+    private void ResolveHit(Hit hit)
     {
         if (hit.Spell.ChosenTarget == this && hit.Spell.TargetingRune?.BoostsHitOn(this) == true)
         {
             hit.Damage *= 1f + hit.Spell.TargetingRune.MoreDamageToTarget;
+        }
+
+        // Backwards, like the other debuff passes.
+        for (int i = _debuffs.Count - 1; i >= 0; i--)
+        {
+            hit.Damage = _debuffs[i].ModifyIncomingDamage(this, hit);
         }
 
         DamagePacket amount = hit.Damage;
@@ -460,7 +544,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
         CurrentHealth -= amount.Total;
         HealthBar.SetFraction(CurrentHealth / MaxHealth);
         OnDamageTaken(amount);
-        RouteDamageNumber(hit, dealerShowedNumber);
+        RouteDamageNumber(hit);
 
         if (hit.SetsStatus)
         {
@@ -531,9 +615,9 @@ public partial class Enemy : CharacterBody3D, IDamageable
         }
     }
 
-    // Each player sees the numbers credited to them. A hit with no player behind it counts as the
-    // host's.
-    private void RouteDamageNumber(Hit hit, bool dealerShowedNumber)
+    // Each player sees the numbers credited to them, always as the host resolved them. A hit with no
+    // player behind it counts as the host's.
+    private void RouteDamageNumber(Hit hit)
     {
         PlayerId credited = hit.Attribution.Player ?? PlayerProfiles.HostId;
 
@@ -541,14 +625,23 @@ public partial class Enemy : CharacterBody3D, IDamageable
         {
             ShowDamageNumber(hit.Damage);
         }
-        else if (!dealerShowedNumber && NetworkSession.Instance.IsSeatFilled(credited))
+        else if (NetworkSession.Instance.IsSeatFilled(credited))
         {
-            RpcId(NetworkSession.Instance.PeerOf(credited), MethodName.ReceiveDamageNumber, hit.Damage.ToNetwork());
+            // In the hub, where builds get tested, every number arrives. In a match a dropped one is
+            // skipped rather than shown late.
+            StringName receiver = Level.Match == null ? MethodName.ReceiveDamageNumberReliable : MethodName.ReceiveDamageNumber;
+            RpcId(NetworkSession.Instance.PeerOf(credited), receiver, hit.Damage.ToNetwork());
         }
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Unreliable)]
     private void ReceiveDamageNumber(float[] damage)
+    {
+        ShowDamageNumber(DamagePacket.FromNetwork(damage));
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveDamageNumberReliable(float[] damage)
     {
         ShowDamageNumber(DamagePacket.FromNetwork(damage));
     }
@@ -1000,10 +1093,11 @@ public partial class Enemy : CharacterBody3D, IDamageable
     // an enemy's element and ailments.
     private void UpdateElementalVisual(float delta)
     {
-        // Burning has its own fire (UpdateBurnVisual); only Frostburn still flashes.
+        // Burning has its own fire (UpdateBurnVisual); Frostburn and Blister still flash.
         bool isFrostburning = HasDebuff(DebuffType.Frostburn);
+        bool isBlistered = HasDebuff(DebuffType.Blistered);
 
-        if (isFrostburning)
+        if (isFrostburning || isBlistered)
         {
             _ailmentFlashTimer += delta;
             if (_ailmentFlashTimer >= 1f)
@@ -1016,12 +1110,12 @@ public partial class Enemy : CharacterBody3D, IDamageable
             _ailmentFlashTimer = 0f;
         }
 
-        bool isFlashing = isFrostburning && _ailmentFlashTimer < AilmentFlashDuration;
+        bool isFlashing = (isFrostburning || isBlistered) && _ailmentFlashTimer < AilmentFlashDuration;
 
         Material tint = null;
         if (isFlashing)
         {
-            tint = _frostburnFlashMaterial;
+            tint = isFrostburning ? _frostburnFlashMaterial : _blisterFlashMaterial;
         }
         else if (Status.HasValue && _statusMaterials.TryGetValue(Status.Value, out StandardMaterial3D statusMaterial))
         {

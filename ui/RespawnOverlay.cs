@@ -1,6 +1,6 @@
 using Godot;
 
-// Center-screen countdown and skip prompt while the local Sentinel is dead. Polled rather than
+// Center-screen countdown, or who's reviving them, and the skip prompt while the local Sentinel is dead. Polled rather than
 // event-driven, like AbilityBar: the countdown is a continuous quantity with no "changed" signal.
 public partial class RespawnOverlay : Control
 {
@@ -25,8 +25,11 @@ public partial class RespawnOverlay : Control
         }
 
         int skipCost = sentinel.RespawnSkipCost;
+        PlayerId reviver = sentinel.RevivingBy;
 
-        CountdownLabel.Text = $"Respawning in {Mathf.CeilToInt(sentinel.RespawnRemaining)}";
+        CountdownLabel.Text = reviver == default
+            ? $"Respawning in {Mathf.CeilToInt(sentinel.RespawnRemaining)}"
+            : $"Being revived by {PlayerProfiles.Get(reviver).DisplayName}";
         SkipLabel.Text = $"Press {InputPromptHelper.GetPrompt("interact")} to respawn now ({skipCost} mana)";
         SkipLabel.Modulate = LevelContext.Current.Economy.CanAffordMana(skipCost) ? Colors.White : _unaffordableColor;
     }

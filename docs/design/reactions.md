@@ -30,12 +30,12 @@ A reaction rune with a disruptive component (knockback, stun) needs its own per-
 
 **Reactions trigger on the hit's dominant element** meeting the right Status, and scale off the hit's total — Ignition's pattern, followed by every reaction since. Dominance is also what stops a sliver of an element (gear splashing 1 Lightning onto a Cold spell) from setting anything off. How a genuinely mixed hit should behave is still open (below).
 
-**Goal:** at least one working option for every pairing below. Ignition, Overload, Frostburn, Melt, Shatter, Freeze, Electrocute and Swirl are built; everything else is WIP — named and sketched, not committed. Names are placeholders.
+**Every pairing below has at least one working option** — all built. Names are placeholders.
 
 | Consumer ↓ / Status → | Fire                       | Water           | Cold        | Lightning       | Wind |
 | --------------------- | -------------------------- | --------------- | ----------- | --------------- | ---- |
-| **Fire**              | —                          | Blister _(WIP)_ | **Melt**    | **Ignition**    | N/A  |
-| **Water**             | Scalding Zone _(WIP)_      | —               | **Freeze**  | **Electrocute** | N/A  |
+| **Fire**              | —                          | **Blister**     | **Melt**    | **Ignition**    | N/A  |
+| **Water**             | **Scalding Zone**          | —               | **Freeze**  | **Electrocute** | N/A  |
 | **Cold**              | **Frostburn**              | **Freeze**      | —           | **Shatter**     | N/A  |
 | **Lightning**         | **Ignition**, **Overload** | **Electrocute** | **Shatter** | —               | N/A  |
 | **Wind**              | Swirl                      | Swirl           | Swirl       | Swirl           | —    |
@@ -47,8 +47,15 @@ A reaction rune with a disruptive component (knockback, stun) needs its own per-
   - **No chains:** burst hits carry no Wind and no runes, so a swirl never sets off another; damage-over-time ticks and mirrored hits never swirl; and a Status a reaction rune already spent on the same hit isn't there to take.
   - **Runs on the host**, after the hit has fully resolved (`Swirl`, from the end of `Enemy.ResolveHit`).
   - **Visual** (`SwirlVortex`, sent to every machine): a handful of short curved strokes in the swirled element's color, scattered around the struck enemy and all turning the same way, each drawn end to end and then faded — wind whipping round in a small vortex.
-- **Blister** _(WIP)_ — Fire consuming Water. A single-use mark consumed by the next non-Fire/non-Water hit for bonus damage.
-- **Scalding Zone** _(WIP)_ — Water consuming Fire. A lingering ground patch that slows. It used to share Fire-on-Water with Blister as an undecided either/or; each now has its own cell.
+- **Blister** _(built)_ — Fire consuming Water, one way. Leaves a **Blistered** mark for 6s that amplifies the enemy's next hit — set it up, then line up a big hit to try for a one-shot.
+  - **The next hit led by anything but Fire or Water consumes it** — Physical, Cold, Lightning or Wind, from a Ritual or a Sentinel — and that whole hit deals 30% more damage (50% at the top tier). Damage-over-time ticks don't consume it, and a weak hit that does is the player's own choice.
+  - **Scales off the whole hit, Physical included** — a deliberate exception to the open "own element's damage" principle (below), since the point is boosting whatever big hit the player lines up.
+  - **No cooldown.** A new Blister on a blistered enemy keeps the stronger of the two.
+  - **Visual:** while a blister waits, 3–4 glossy red-orange bubbles sit half-sunk in the enemy's body, slowly swelling and shrinking, and it flashes red-pink once a second like Frostburn's navy. Consuming it bursts into a spray of red-orange droplets with a quick orange flash, shown on every machine.
+- **Scalding Zone** _(built)_ — Water consuming Fire, one way. Drops a 3m patch of steam under the enemy for 4s (`ScaldingZone`, a ground effect).
+  - **Everything standing in it is slowed 25% and scalded** for 30% of the triggering Water hit per second, as Water damage that sets no Status — so it can't feed other reactions.
+  - **At most 2 per Ritual**; a third replaces that Ritual's oldest, on every machine — each patch's copies share its name, so the host can end them early.
+  - **Visual:** a pale blue-grey disc with small bubbles rising off it and popping, and a few faint puffs of steam drifting up and fading — kept sparse so overlapping patches don't clutter.
 - **Melt** _(built)_ — Fire consuming Cold. A one-off Fire hit for 12% of the enemy's max health, scaled by (80kg / its mass)^0.25 for anything heavier — about 8% on a 400kg Brute. It's limited as burst rather than lockdown: a 5s `MeltedDebuff` marker per enemy, during which Melt can't trigger there. Needs tuning.
 - **Frostburn** _(built)_ — Cold consuming Fire. A `FrostburnAilment`: 35% of the hit as Cold over 4s plus a 15% slow — less damage than Ignition in exchange for the slow. Two merge their damage like Burns and keep the stronger slow. Ice Storm is its only host today, and its small hail ticks keep the damage modest; that's intended, not something to tune up. The enemy flashes navy once a second.
 - **Freeze** _(built)_ — Cold and Water, bidirectional. Frozen solid for 2s — can't move, turn or attack, and a Brute's swing pauses mid-arc — then 6s recovering (Crowd-control limits, below). Pushes still move a frozen enemy. Placeholder visual: a mostly transparent pale-cyan box a little inside the enemy's body capsule.
@@ -78,7 +85,7 @@ Freeze and Electrocute are both Water pairings, and should differ on an axis a p
 
 **Open, and decided together:**
 
-- **A hit-time effect's magnitude should derive from _its own element's_ damage in that hit, never the total** — so Ignition's burn should scale off the Fire and Lightning portions combined (both are participants), not off `.Total`, and its trigger should loosen from "that element is dominant" to "that element is present at all," since a player who spent a socket on a reaction should get the payoff. None of that is implemented; Ignition still gates on `DominantElement` and scales off `.Total`.
+- **A hit-time effect's magnitude should derive from _its own element's_ damage in that hit, never the total** — so Ignition's burn should scale off the Fire and Lightning portions combined (both are participants), not off `.Total`, and its trigger should loosen from "that element is dominant" to "that element is present at all," since a player who spent a socket on a reaction should get the payoff. None of that is implemented; Ignition still gates on `DominantElement` and scales off `.Total`. Blister is exempt by design: it amplifies the whole next hit.
 - **Separately, for rate-valued effects** like Chill's slow percent — which have no natural damage scale at all — the lean is that a spell _carrying the matching tag_ gets full magnitude regardless of composition, while an off-tag spell dealing that element incidentally gets scaled by its share. That keeps a Blizzard chilling at full strength no matter what gear is bolted onto it, and confines the "adding a foreign element dilutes your own utility" trap to the off-tag case where a reduced payoff is the expected deal. Unreachable until damage conversion or a socket-compatibility override exists, so it's settled in principle only.
 
 **Ground effects are their own family, independent of what spawns them.** A `GroundEffect` is persistent terrain at a location — it knows nothing about spells, so a cast effect, a rune firing off `IceWall.Destroyed`, or a reaction can each drop one in a line. `ChilledGround` is the first. A barrage like Ice Storm is deliberately _not_ one: a storm is a cast in progress rather than terrain, and the only thing the two share is "find the enemies inside a circle," which is a query helper rather than a base class.

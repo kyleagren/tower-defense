@@ -65,6 +65,14 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
         GameRules.RespawnSkipBaseManaCost + GameRules.RespawnSkipManaCostPerExtraDeath * (LevelState.Deaths - 1);
 
     private uint _aliveCollisionLayer;
+    private DownedMarker _downedMarker;
+
+    public DownedMarker DownedMarker => _downedMarker;
+
+    // Whoever is reviving this Sentinel right now, on every machine - unset when nobody is.
+    public PlayerId RevivingBy { get; private set; }
+
+    public ReviveInteractor ReviveInteractor { get; private set; }
 
     // This player's state for the level - what outlives this body.
     public PlayerLevelState LevelState => Level.StateOf(OwnerId);
@@ -210,7 +218,10 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
         base._Ready();
         RitualPlacer = GetNode<RitualPlacer>("RitualPlacer");
         TokenDeployer = GetNode<TokenDeployer>("TokenDeployer");
+        ReviveInteractor = GetNode<ReviveInteractor>("ReviveInteractor");
         _bodyMeshRestBasis = BodyMesh.Basis;
+        _downedMarker = new DownedMarker();
+        AddChild(_downedMarker);
 
         for (int slot = 0; slot < AbilitySlots.Count; slot++)
         {
@@ -269,9 +280,10 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
     {
         base._UnhandledInput(@event);
 
+        // A press that starts while placing belongs to the placement, even once it ends mid-press.
         if (InputPress.Began(@event, "attack"))
         {
-            _weaponOwnsAttackPress = true;
+            _weaponOwnsAttackPress = !RitualPlacer.IsPlacing;
         }
         else if (InputPress.Ended(@event, "attack"))
         {
@@ -640,6 +652,7 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
         Weapon.Visible = false;
         _aliveCollisionLayer = CollisionLayer;
         CollisionLayer = 0;
+        _downedMarker.ShowFor(PlayerProfiles.Get(OwnerId).DisplayName, showName: !IsLocallyControlled);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -654,8 +667,7 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
     {
     }
 
-    // Stands back up on the spot at full health. Also the hook an ally's revive will call once
-    // co-op exists.
+    // Stands back up on the spot at full health - after the wait, a mana skip, or an ally's revive.
     public void Respawn()
     {
         if (!IsDead)
@@ -664,6 +676,8 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
         }
 
         RespawnRemaining = 0f;
+        _downedMarker.Visible = false;
+        RevivingBy = default;
         CollisionLayer = _aliveCollisionLayer;
         BodyMesh.Visible = IsActive;
         Weapon.Visible = IsActive;
@@ -679,6 +693,49 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
     private void ReceiveStoodUp()
     {
         Respawn();
+    }
+
+    // From the reviver's machine to every machine, for the marker's fill and the downed player's overlay.
+    public void SetBeingRevived(bool reviving)
+    {
+        Rpc(MethodName.ReceiveBeingRevived, reviving);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveBeingRevived(bool reviving)
+    {
+        PlayerId reviver = NetworkSession.Instance.SenderSeat;
+
+        if (!IsDead)
+        {
+            return;
+        }
+
+        if (reviving)
+        {
+            RevivingBy = reviver;
+            _downedMarker.StartReviveFill(GameRules.ReviveHoldSeconds);
+        }
+        else if (RevivingBy == reviver)
+        {
+            RevivingBy = default;
+            _downedMarker.StopReviveFill();
+        }
+    }
+
+    // A finished revive, sent to this Sentinel's owner - only they stand it up.
+    public void Revive()
+    {
+        RpcId(GetMultiplayerAuthority(), MethodName.ReceiveRevive);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveRevive()
+    {
+        if (IsLocallyControlled)
+        {
+            Respawn();
+        }
     }
 
     public void TrySkipRespawn()

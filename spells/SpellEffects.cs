@@ -184,17 +184,35 @@ public partial class SpellEffects : Node
     }
 
     // Host only, once the volume is in place. Bombardments and ground effects alike.
-    public void ShowVolume(PackedScene scene, Vector3 position, float radius, float duration)
+    public void ShowVolume(PackedScene scene, Vector3 position, float radius, float duration, string name = "")
     {
-        Rpc(MethodName.ReceiveVolume, scene.ResourcePath, position, radius, duration);
+        Rpc(MethodName.ReceiveVolume, scene.ResourcePath, position, radius, duration, name);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ReceiveVolume(string scenePath, Vector3 position, float radius, float duration)
+    private void ReceiveVolume(string scenePath, Vector3 position, float radius, float duration, string name)
     {
         EffectVolume copy = GD.Load<PackedScene>(scenePath).Instantiate<EffectVolume>();
+
+        if (name != "")
+        {
+            copy.Name = name;
+        }
+
         _level.LevelRoot.AddChild(copy);
         copy.InitializeCopy(position, radius, duration);
+    }
+
+    // Host only: ends a named volume's copies before their time is up.
+    public void EndVolume(string name)
+    {
+        Rpc(MethodName.ReceiveEndVolume, name);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveEndVolume(string name)
+    {
+        _level.LevelRoot.GetNodeOrNull(name)?.QueueFree();
     }
 
     // Host only, once the impact is placed. Each machine counts down and lands its own copy.

@@ -15,7 +15,7 @@ public abstract partial class GroundEffect : EffectVolume
 
     public void Initialize(Vector3 position, float radius, float duration, float magnitude)
     {
-        base.Initialize(position, radius, duration);
+        Initialize(position, radius, duration);
         Magnitude = magnitude;
     }
 }

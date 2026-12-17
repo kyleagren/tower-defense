@@ -43,6 +43,9 @@ public static class GameRules
     public const float RespawnSecondsPerExtraDeath = 5f;
     public const int RespawnSkipBaseManaCost = 10;
     public const int RespawnSkipManaCostPerExtraDeath = 5;
+    // An ally within this distance of a downed Sentinel's marker can revive them.
+    public const float ReviveReach = 2.5f;
+    public const float ReviveHoldSeconds = 3f;
     // Each player past the first adds this much to an enemy's health: 150% for two, up to 250% for four.
     public const float EnemyHealthPerExtraPlayer = 0.5f;
     // Swirl's burst: how far it reaches, and its damage as a share of the triggering hit's Wind.

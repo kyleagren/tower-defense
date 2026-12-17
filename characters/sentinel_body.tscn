@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" uid="uid://d2otykwv31mch" path="res://ui/build_menu.tscn" id="9_buildmenu"]
 [ext_resource type="Script" path="res://characters/Builder.cs" id="10_builder"]
 [ext_resource type="Script" path="res://characters/CameraShake.cs" id="11_camerashake"]
+[ext_resource type="Script" path="res://characters/ReviveInteractor.cs" id="12_reviveinteractor"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -74,6 +75,9 @@ PromptScene = ExtResource("2_prompt")
 [node name="StationInteractor" type="Node" parent="."]
 script = ExtResource("4_stationinteractor")
 PromptScene = ExtResource("2_prompt")
+
+[node name="ReviveInteractor" type="Node" parent="."]
+script = ExtResource("12_reviveinteractor")
 
 [node name="RitualPlacer" type="Node" parent="."]
 script = ExtResource("5_ritualplacer")

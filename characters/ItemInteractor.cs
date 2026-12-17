@@ -34,7 +34,8 @@ public partial class ItemInteractor : LookInteractor
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (Target == null)
+        // Interact belongs to reviving while a downed ally is in reach.
+        if (Target == null || Character is Sentinel { ReviveInteractor.HasTarget: true })
         {
             return;
         }

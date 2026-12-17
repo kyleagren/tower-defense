@@ -39,7 +39,7 @@ public partial class RitualInteractor : LookInteractor, IFieldHintSource
             return;
         }
 
-        if (ritual.IsManual && ritual.Readiness.IsReady)
+        if (ritual.IsManual && ritual.Readiness.IsReady && !IsInteractReservedForRevive)
         {
             hints.Add(new Hint("interact", "Activate"));
         }
@@ -164,7 +164,8 @@ public partial class RitualInteractor : LookInteractor, IFieldHintSource
     // Manual activation: a press, not a hold, since firing it is the whole point of walking over.
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (Target is Ritual ritual && ritual.IsManual && InputChords.IsPressedWithoutAbilityModifier(@event, "interact"))
+        if (Target is Ritual ritual && ritual.IsManual && !IsInteractReservedForRevive
+            && InputChords.IsPressedWithoutAbilityModifier(@event, "interact"))
         {
             ritual.Activate();
             GetViewport().SetInputAsHandled();
@@ -172,4 +173,6 @@ public partial class RitualInteractor : LookInteractor, IFieldHintSource
     }
 
     protected override string BuildPromptText(Node3D target) => "";
+
+    private bool IsInteractReservedForRevive => Character is Sentinel { ReviveInteractor.HasTarget: true };
 }

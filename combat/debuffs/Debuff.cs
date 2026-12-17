@@ -55,6 +55,10 @@ public abstract class Debuff
     {
     }
 
+    // Runs on the host before a hit lands, ahead of its on-hit runes, so anything scaling off the hit
+    // sees the changed amount. Returns the damage to deal.
+    public virtual DamagePacket ModifyIncomingDamage(Enemy host, Hit hit) => hit.Damage;
+
     // Multiplied into the host's movement speed. Debuffs that don't touch movement leave it at 1;
     // several that do compound.
     public virtual float SpeedMultiplier => 1f;

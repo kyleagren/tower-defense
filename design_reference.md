@@ -46,9 +46,7 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Ally revive** ([characters.md](docs/design/characters.md)) — `Sentinel.Respawn()` is the hook.
-2. **The missing reactions** ([reactions.md](docs/design/reactions.md)) — Blister and Scalding Zone.
-3. **Design the Elementalist.**
+1. **Design the Elementalist.**
 
 ## Backlog
 

@@ -18,5 +18,7 @@ public enum DebuffType
     Overloaded = 1 << 9,
     Frozen = 1 << 10,
     Electrocuted = 1 << 11,
-    KnockedDown = 1 << 12
+    KnockedDown = 1 << 12,
+    Blistered = 1 << 13,
+    Scalded = 1 << 14
 }
