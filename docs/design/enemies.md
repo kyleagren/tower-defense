@@ -41,6 +41,16 @@ Every enemy attack aims at `IDamageable.AimPoint` rather than a raw `GlobalPosit
 
 **`TrainingDummy : Enemy`** is a dev-only unkillable target for testing Ritual behavior without fighting loot RNG or waiting for a wave. It overrides `Die()` to reset health and never registers a kill, reward or drop, and shows a live rolling DPS readout above its head. Not part of the real roster; lives in the hub ([hub_and_tools.md](hub_and_tools.md)).
 
+## Wave-end safety net
+
+A wave ends once every enemy it spawned is dead, so two rules keep a lost or stuck one from holding it open. Both are ordinary kills, with mana, gold and drops.
+
+- **Falling off the level** kills below `GameRules.FallDeathHeight`.
+- **A stalled wave** kills whatever is left: everything has spawned, and for 60s (`GameRules.WaveStallSeconds`) no enemy has taken damage, attacked, or got 1m closer to the objective than it had been. One active enemy keeps the whole wave alive, so a queue behind an enemy breaking a wall isn't killed for waiting.
+- **Not a plain time limit**, which would cut off real fights and rescue a losing player from an enemy hitting the objective.
+- **Accepted:** kiting an enemy for a full minute with nobody landing a hit counts as a stall. There's no on-screen warning.
+- **A warning in the log** says where each stalled enemy stood, since a spot that traps enemies is usually a level problem.
+
 ## Lane steering and Earth Wall
 
 **Steering lanes: travel-cost zones** (built — `CostedNavigationRegion`, `NavCostZone`). Lanes are computed, not authored (Movement, above), so steering one means changing what the cheapest path is. A level marks areas with boxes (`NavCostZone`, each with a `TravelCost`), and enemies prefer the cheap ground — a pseudo-lane that still lets them walk anywhere.
@@ -63,6 +73,5 @@ Every enemy attack aims at `IDamageable.AimPoint` rather than a raw `GlobalPosit
 
 ## Not implemented yet
 
-- **Wave-end safety net** — a wave should auto-end after a timeout even if an enemy is stuck on the navmesh. (An enemy that falls off the level already dies below `GameRules.FallDeathHeight`, as an ordinary kill.)
 - **A navmesh per enemy size.** The level's navmesh is baked for a 0.4m-radius agent (a Grunt), but a Brute's capsule is 1.0m, so its paths hug walls and corners too closely and it snags on them — most visibly while chasing a player. Godot's answer for differently sized actors is a second `NavigationRegion3D` baked at the larger radius, on its own navigation map or layer, with the Brute's `NavigationAgent3D` pointed at it. Mostly editor work, plus a second bake to keep in sync with the level's geometry.
 - **Navmesh re-baking on tower placement.** Placed Rituals have solid collision, but the navmesh only bakes at level load, so enemies won't route around anything placed after. The idea is to re-bake once at the end of a build phase and once when a token deploys mid-wave — not per placement (expensive) and not never (broken pathing). Note this is distinct from the wall-rebaking dead end in [spells.md](spells.md) (Ice Wall).

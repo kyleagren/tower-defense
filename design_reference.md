@@ -46,7 +46,9 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Design the Elementalist.**
+1. **Shock and Drenched** — the Lightning and Water default ailments, also owed to Soldier's Overdrive ([characters.md](docs/design/characters.md), Soldier and Elementalist). Their numbers aren't designed yet.
+2. **The planned spells** ([spells.md](docs/design/spells.md), Planned spells).
+3. **Build the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): the body and staff with the element swap and five projectiles; then the rune trap; Empower; Detonate.
 
 ## Backlog
 
@@ -57,9 +59,9 @@ Designed or noted but not scheduled. Each is described where it lives.
 - **Rituals** — Rituals hitting harder with no weapon equipped (in [items.md](docs/design/items.md)).
 - **Rituals** — re-aiming a placed Ritual's Bearing or Anchor without changing its runes (needs a binding).
 - **Limited-copy runes** — none exist yet; when they do, a master list of which runes are limited, read by the build menu's limited check instead of the player's own rune entries (so a teammate editing your Ritual sees your limited runes as locked).
-- **Spells & runes** — planned spells; a wall-explodes-on-break rune; the rune ideas in [runes.md](docs/design/runes.md).
+- **Spells & runes** — a wall-explodes-on-break rune; the rune ideas in [runes.md](docs/design/runes.md).
 - **Reactions** — tenacity (Layer 2 of crowd-control limits), only if a CC chain needs it.
-- **Enemies** — wave-end safety net; enemies routing around Rituals placed after load (runtime cost zones, as Earth Wall uses, may now be the simpler route than re-baking).
+- **Enemies** — enemies routing around Rituals placed after load (runtime cost zones, as Earth Wall uses, may now be the simpler route than re-baking).
 - **Visuals** — a Physical Ritual appearance (`rituals/appearances/`), first needed by Earth Wall; dust as an Earth Wall rises, once there's an effect for it.
 - **Items** — stock-gating Legendaries by progression, at the vendor and on drops.
 - **Multiplayer** — syncing a Ritual's aim once a model has a turning part; joining from a game launched by an invite; host migration.

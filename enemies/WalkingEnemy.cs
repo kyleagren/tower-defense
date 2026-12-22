@@ -78,6 +78,11 @@ public partial class WalkingEnemy : Enemy
     private float[] _remainingAfter = System.Array.Empty<float>();
     private bool _pathLeadsToObjective;
 
+    // The closest this enemy has come since it last set off for the objective.
+    private float _closestToGoal = float.MaxValue;
+    // How much closer it has to get to count as advancing, so jostling in place doesn't.
+    private const float AdvanceDistance = 1f;
+
     private float _stuckTimer;
     private Vector3 _stuckCheckPosition;
 
@@ -235,6 +240,12 @@ public partial class WalkingEnemy : Enemy
 
         int index = Mathf.Min(NavAgent.GetCurrentNavigationPathIndex(), _path.Length - 1);
         DistanceToGoal = GlobalPosition.DistanceTo(_path[index]) + _remainingAfter[index];
+
+        if (DistanceToGoal < _closestToGoal - AdvanceDistance)
+        {
+            _closestToGoal = DistanceToGoal;
+            MarkActive();
+        }
     }
 
     private void OnPathChanged()
@@ -413,6 +424,7 @@ public partial class WalkingEnemy : Enemy
     private void BeginApproachingObjective()
     {
         _movementMode = MovementMode.ApproachingObjective;
+        _closestToGoal = float.MaxValue;
 
         if (_objective != null)
         {
@@ -707,6 +719,7 @@ public partial class WalkingEnemy : Enemy
             if (_attackCooldown <= 0f)
             {
                 _attackCooldown = AttackInterval;
+                MarkActive();
                 DealDamage(inReach);
             }
 

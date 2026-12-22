@@ -260,6 +260,21 @@ public partial class WaveController : Node
         {
             EndWave();
         }
+        else if (_level.Enemies.Active.All(enemy => enemy.SecondsIdle >= GameRules.WaveStallSeconds))
+        {
+            KillStalledEnemies();
+        }
+    }
+
+    // Ordinary kills, like falling off the level. The warning says where, since a spot that traps
+    // enemies is usually a level problem.
+    private void KillStalledEnemies()
+    {
+        foreach (Enemy enemy in _level.Enemies.Active.ToList())
+        {
+            GD.PushWarning($"WaveController: {enemy.Name} stalled at {enemy.GlobalPosition}.");
+            enemy.Die(Vector3.Zero, DeathStyle.Plain);
+        }
     }
 
     // Moves to the next step: a spawn burst fills the lane queues, a wait starts the timer. A burst

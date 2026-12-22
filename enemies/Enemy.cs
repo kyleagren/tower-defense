@@ -106,6 +106,14 @@ public partial class Enemy : CharacterBody3D, IDamageable
     // ever winning a ClosestToGoal targeting comparison.
     public float DistanceToGoal { get; protected set; } = float.MaxValue;
 
+    // Host only: time since this enemy last took damage, attacked or got closer to its goal.
+    public float SecondsIdle { get; private set; }
+
+    protected void MarkActive()
+    {
+        SecondsIdle = 0f;
+    }
+
     public float CurrentHealth { get; protected set; }
 
     // Only the host simulates an enemy - AI, debuffs, death and what it pays out. Everywhere else it's
@@ -324,6 +332,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
     {
         if (IsSimulatedHere)
         {
+            SecondsIdle += (float)delta;
             TickDebuffs((float)delta);
         }
         else
@@ -543,6 +552,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
         float healthBefore = Mathf.Max(CurrentHealth, 0f);
         CurrentHealth -= amount.Total;
         HealthBar.SetFraction(CurrentHealth / MaxHealth);
+        MarkActive();
         OnDamageTaken(amount);
         RouteDamageNumber(hit);
 

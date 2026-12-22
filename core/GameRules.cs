@@ -7,6 +7,9 @@ public static class GameRules
 
     // An enemy below this height has fallen off the level - it dies, so a wave can still end.
     public const float FallDeathHeight = -30f;
+    // A fully spawned wave whose enemies all go this long without fighting or advancing kills them off,
+    // so one stuck enemy can't hold it open.
+    public const float WaveStallSeconds = 60f;
     // How much a metre of height counts against a Ritual's range: fully looking up, half looking
     // down - high ground reaches further out, never endlessly far down.
     public const float RitualRangeUpWeight = 1f;

@@ -27,7 +27,7 @@ An ally can stand a downed player back up sooner than the wait.
 
 Characters are **fixed-kit, not gem-built**, keeping the "too much freedom collapses into one optimal build" problem contained to towers. The fighting roster collectively goes by **Sentinel** (used in code too, e.g. `CharacterId`).
 
-**Roster:** Soldier and Tank are implemented. Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
+**Roster:** Soldier and Tank are implemented; the Elementalist is designed but not built (below). Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
 
 **Kit design principles.** Not every character needs the same four-slot template (CC + mobility + buff + panic button) — forcing that shape risks every character being the same abilities reflavored. A kit skipping CC isn't a gap that must be filled per-character; the roster compensates at a wider level. Four abilities isn't a hard requirement either; the goal was "more to do than Dungeon Defenders' two," not a fixed count. A good kit mixes genuinely new mechanics this game's systems make possible (reading and manipulating an enemy's Status) with recognizable genre tropes reskinned to fit. Kits are weighed against each other by how many decisions they ask for at once, not by slot count — two abilities sharing one slot still weigh as two.
 
@@ -116,11 +116,42 @@ A melee bruiser built as the deliberate opposite of Soldier: higher max health, 
   - **Ability mods:** Area grows both the 12m radius and each eruption. Damage scales the eruption, and through it the eruption's share of Immolation's base — not the consumed Burn's share, which came from someone else's gear. Duration stretches Immolation's 4s at the same tick size, so it pays off only at each 0.5s breakpoint (+12.5% per extra tick).
 - **The intended rotation:** taunt to gather (the blast sets Fire Status on everything it hits), swing and Vent to keep them lit, Immolate while they're packed. Immolate lands him at full armor either way. **Open:** Vent drains the same heat Immolate turns into damage, so venting before an Immolate trades damage for armor — whether that's an interesting choice or just a trap is unknown until it's played.
 
+## Elementalist (designed, not built)
+
+The Architect as a playable Sentinel. A **ranged caster** who deals the damage itself with elemental spells; reactions are a bonus on top, not its job. Detonate is reserved for it (above).
+
+**Its own code, never the Ritual spell pipeline** — the attacks may borrow the spells' looks, but not their machinery. How it's built is still open.
+
+- **Weapon: a staff** — a relatively slow fire rate and relatively high damage per shot. Its basic attack fires the active element's projectile, each with its own quirk:
+  - **Cold — Ice Spear:** pierces 1, so it hits 2.
+  - **Fire — Fireball:** a relatively small explosion.
+  - **Lightning — Lightning Bolt:** chains to 1 more enemy.
+  - **Wind — Wind Blade:** cuts through everything along its travel distance, up to 4 enemies.
+  - **Water — water disc:** a thrown spinning disc that bursts on hitting an enemy, drawn flat on one plane so it reads apart from Fireball. Its area is a little wider than Fireball's, its damage a little lower.
+  - **Each element applies its default ailment** — Burn, Chill, Shock, Drenched; Wind swirls.
+- **Ability 1 — element swap:** changes the active element, which sets the basic attack and the element of new traps. The other abilities don't follow it. **No cooldown.** Tap cycles to the next element, so a swap mid-fight never stops the aim; hold opens Overdrive's element ring (Soldier, Attunement) to pick one directly.
+- **Ability 2 — rune trap:** a large circle drawn on the ground in the active element. It waits until an enemy walks onto it, then goes off a second later across the whole circle with that element's effect. At most 2 at once; a weapon mod could allow a third or fourth.
+  - **Drawn at the Elementalist's feet**, and **keeps the element it was drawn in** — so a Fire trap and a Cold trap can sit side by side, and swapping afterwards changes neither.
+  - **Over the limit, the oldest vanishes**, like Scalding Zone's cap — the ability is never blocked.
+  - **Stays until sprung**, across waves too, so traps can be laid during Build ahead of the next wave.
+  - **Effects per element:** Fire burns, Cold chills, Wind hits a little harder and swirls. Lightning would apply **Shock** (takes increased damage) and Water **Drenched** (reduced attack speed) — both already planned as the default ailments for those elements but not built.
+- **Ability 3 — Empower:** the next basic attack becomes a big version — the kit's own burst moment between laying traps and Detonating. **One shot, 12s cooldown.**
+  - **Pressing it again cancels for free;** the cooldown starts only once the empowered shot is fired.
+  - **Empowered = the element's quirk turned up**, plus a shared boost to size and damage — five sets of numbers rather than five new attacks: Ice Spear pierces everything in its path, Fireball becomes a big explosion, Lightning Bolt chains to many, Wind Blade cuts a whole line and grows. An element gets a bespoke empowered version only where "more" is too dull.
+  - **Empowered Water is the bespoke one — a whirlpool:** a short-lived zone with a gentle pull that deals damage. Close to Soldier's Converge, but softer, damaging, and with no root.
+- **Ability 4 — Detonate:** every enemy in a 180° cone in front of the Elementalist, at any range, that carries a Status explodes — a burst of that Status's element around it — and every Status it reaches is removed. The explosions set no Status, so they can't chain or re-mark anything.
+  - **No sight check** — walls don't shield anything in the cone, like Immolate and Harvest.
+  - **Statuses only:** ailments (Burn, Chill and the like) neither explode nor clear, so the Rituals' damage over time keeps ticking.
+  - **Damage scales off the Elementalist's weapon damage**, as Immolate's eruption does off the Tank's sword. Neighbouring explosions overlap, so a packed, marked crowd takes more.
+  - **Meant to be a very powerful button: a 30s cooldown, or longer.**
+  - **Each explosion is modest** — big enough to engulf one neighbour on every side in a packed circle, a little more since packing that tight is rare. About 2m to start.
+- **Still open:** the trap's radius, damage and cooldown.
+
 ## Building
 
 **Every Sentinel builds.** There's no separate builder body: the player stays their Sentinel for the whole match. During Build, and anywhere in the hub, the build menu opens and the token buttons author tokens; in Combat the same token buttons deploy them ([rituals.md](rituals.md), Construction & deployment UI). One rule decides which: `LevelContext.IsBuildTime` (the hub, or Build) and `IsCombatTime`. Planning and PostGame are neither. `Builder`, a component on every Sentinel, owns opening the menu and starting placement.
 
-**The Architect becomes a playable Sentinel later** — an elementalist, kit not designed — so it can stay the main character without being needed every Build.
+**The Architect becomes a playable Sentinel later** — the Elementalist (above) — so it can stay the main character without being needed every Build.
 
 The player can **repair** towers mid-match by funneling mana into them, but cannot **reposition** them once placed — tokens cover "I need a tower somewhere else, right now." During Build a placed Ritual's runes can be **edited** in place, and any Ritual can be **copied** into a new placement ([rituals.md](rituals.md), Editing and copying a placed Ritual).
 
