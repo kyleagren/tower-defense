@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/visual_effects/ShockArcs.cs" id="1_arcs"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_arc"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+
+[node name="ShockArcs" type="MeshInstance3D"]
+material_override = SubResource("StandardMaterial3D_arc")
+cast_shadow = 0
+script = ExtResource("1_arcs")

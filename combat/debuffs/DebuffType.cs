@@ -20,5 +20,7 @@ public enum DebuffType
     Electrocuted = 1 << 11,
     KnockedDown = 1 << 12,
     Blistered = 1 << 13,
-    Scalded = 1 << 14
+    Scalded = 1 << 14,
+    Shock = 1 << 15,
+    Drenched = 1 << 16
 }

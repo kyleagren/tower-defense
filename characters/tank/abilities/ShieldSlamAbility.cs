@@ -42,7 +42,7 @@ public partial class ShieldSlamAbility : Ability
         {
             enemy.TakeDamage(new Hit
             {
-                Damage = Character.RollAttackDamage(baseDamage),
+                Damage = Character.RollAttackDamage(enemy, baseDamage),
                 Attribution = Character.HitAttribution,
                 RagdollImpulse = (away + Vector3.Up * 0.3f).Normalized() * KillLaunchImpulse
             });

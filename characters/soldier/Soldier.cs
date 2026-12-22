@@ -188,7 +188,7 @@ public partial class Soldier : Sentinel
     // shots call this once per enemy they pass through.
     public DamagePacket RollShotDamage(Enemy enemy, Vector3 rayOrigin, Vector3 rayEnd, float baseDamage)
     {
-        DamagePacket damage = RollAttackDamage(baseDamage, enemy.IsHeadshot(rayOrigin, rayEnd));
+        DamagePacket damage = RollAttackDamage(enemy, baseDamage, enemy.IsHeadshot(rayOrigin, rayEnd));
 
         if (enemy.IsWeakPointHit(rayOrigin, rayEnd))
         {

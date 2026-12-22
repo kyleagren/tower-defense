@@ -821,8 +821,8 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
     // so the crit math lives in one place instead of being copy-pasted into both attack sites.
     // Layers base (weapon-inherent, boosted by the weapon's own local rolls) -> increased (the
     // global CharacterSheet pool from non-weapon gear) -> more (the weapon's own multiplier, on
-    // crit damage only).
-    public DamagePacket RollAttackDamage(float baseDamage, bool guaranteedCrit = false)
+    // crit damage only). The target's own bonus is flat, on top of all of it.
+    public DamagePacket RollAttackDamage(Enemy target, float baseDamage, bool guaranteedCrit = false)
     {
         CharacterSheet sheet = Sheet;
         Weapon weapon = EquippedWeapon;
@@ -831,7 +831,7 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
         float baseCritDamageBonus = weapon?.BaseCritDamageBonus ?? GameRules.UnarmedCritDamageBonus;
         float moreMultiplier = weapon?.CritDamageBonusMoreMultiplier ?? 1f;
 
-        float critChance = baseCritChance * (1f + sheet.GetBonus(StatId.SentinelCritChance));
+        float critChance = baseCritChance * (1f + sheet.GetBonus(StatId.SentinelCritChance)) + target.CritChanceBonus;
         bool isCrit = guaranteedCrit || GD.Randf() < critChance;
         float critDamageBonus = baseCritDamageBonus * (1f + sheet.GetBonus(StatId.SentinelCritDamage)) * moreMultiplier;
         float multiplier = isCrit ? 1f + critDamageBonus : 1f;

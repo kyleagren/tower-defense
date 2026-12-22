@@ -1,11 +1,9 @@
 using Godot;
 using System.Collections.Generic;
 
-// The single canonical element -> color mapping, shared by floating combat text and by Enemy's
-// elemental status overlay. Two accessors rather than two tables: the two consumers agree on every
-// element except Water, where a dark navy tints a lit mesh fine but reads poorly as flat text. That
-// one divergence is an explicit override here instead of a reason to maintain a second copy of the
-// whole palette somewhere else.
+// The single canonical element -> color mapping, shared by floating combat text and the Status gem
+// over an enemy's health bar. The two agree on every element except Water, which is deeper on the gem
+// so it can't be mistaken for Cold.
 public static class DamageTypeColors
 {
     private static readonly Color Physical = new Color(0.75f, 0.6f, 0.42f);
@@ -22,9 +20,9 @@ public static class DamageTypeColors
         [Tag.Wind] = new Color(0.55f, 0.92f, 0.59f)
     };
 
-    private static readonly Dictionary<Tag, Color> _statusOverlayOverrides = new()
+    private static readonly Dictionary<Tag, Color> _statusOverrides = new()
     {
-        [Tag.Water] = new Color(0.05f, 0.15f, 0.55f)
+        [Tag.Water] = new Color(0.1f, 0.3f, 0.95f)
     };
 
     // Physical falls back to the neutral physical color.
@@ -78,10 +76,9 @@ public static class DamageTypeColors
         return Physical;
     }
 
-    // The tint for an enemy currently carrying this element as its Status, applied as an unshaded
-    // mesh overlay rather than drawn as text.
-    public static Color GetStatusOverlay(Tag element)
+    // The color for an enemy carrying this element as its Status.
+    public static Color GetStatusColor(Tag element)
     {
-        return _statusOverlayOverrides.TryGetValue(element, out Color color) ? color : Get(element);
+        return _statusOverrides.TryGetValue(element, out Color color) ? color : Get(element);
     }
 }

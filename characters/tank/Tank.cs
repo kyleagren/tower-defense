@@ -402,7 +402,7 @@ public partial class Tank : Sentinel
     {
         if (body is Enemy enemy && _hitThisSwing.Add(enemy))
         {
-            enemy.TakeDamage(new Hit { Damage = RollAttackDamage(AttackDamage), Attribution = HitAttribution });
+            enemy.TakeDamage(new Hit { Damage = RollAttackDamage(enemy, AttackDamage), Attribution = HitAttribution });
         }
     }
 

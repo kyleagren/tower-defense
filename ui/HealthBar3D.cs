@@ -13,6 +13,7 @@ public partial class HealthBar3D : Node3D
 {
     [Export] public MeshInstance3D Fill { get; private set; }
     [Export] public MeshInstance3D Empty { get; private set; }
+    [Export] public MeshInstance3D Gem { get; private set; }
     [Export] public float BarWidth = 1f;
     [Export] public Color FillColor = new Color(0.2f, 0.9f, 0.2f, 1f);
     [Export] public Color EmptyColor = new Color(0.15f, 0.05f, 0.05f, 1f);
@@ -22,6 +23,25 @@ public partial class HealthBar3D : Node3D
 
     // Negative so the first SetFraction always writes - _Ready's sizes the freshly duplicated meshes.
     private float _fraction = -1f;
+
+    private const float GemRadius = 0.11f;
+    private const float GemBorder = 0.03f;
+    private const float GemGap = 0.04f;
+
+    private bool _barVisible = true;
+    private StandardMaterial3D _gemMaterial;
+    private Color? _gemColor;
+
+    // The bar alone - the gem shows either way.
+    public bool BarVisible
+    {
+        get => _barVisible;
+        set
+        {
+            _barVisible = value;
+            RefreshBarVisibility();
+        }
+    }
 
     public override void _Ready()
     {
@@ -66,10 +86,70 @@ public partial class HealthBar3D : Node3D
         // pair reads as one continuous bar draining right-to-left from the viewer's perspective.
         _fillMesh.Size = new Vector2(fillWidth, _fillMesh.Size.Y);
         _fillMesh.CenterOffset = new Vector3(-(BarWidth - fillWidth) / 2f, 0f, 0f);
-        Fill.Visible = fillWidth > 0f;
 
         _emptyMesh.Size = new Vector2(emptyWidth, _emptyMesh.Size.Y);
         _emptyMesh.CenterOffset = new Vector3(fillWidth / 2f, 0f, 0f);
-        Empty.Visible = emptyWidth > 0f;
+
+        RefreshBarVisibility();
+    }
+
+    private void RefreshBarVisibility()
+    {
+        Fill.Visible = _barVisible && _fraction > 0f;
+        Empty.Visible = _barVisible && _fraction < 1f;
+    }
+
+    // A diamond just above the bar. Null hides it.
+    public void SetGem(Color? color)
+    {
+        if (color == _gemColor)
+        {
+            return;
+        }
+
+        _gemColor = color;
+        Gem.Visible = color.HasValue;
+
+        if (color.HasValue)
+        {
+            if (_gemMaterial == null)
+            {
+                PrepareGem();
+            }
+
+            _gemMaterial.AlbedoColor = color.Value;
+        }
+    }
+
+    // Offset inside the mesh, like the bar's quads, so it stays put while billboarding.
+    private void PrepareGem()
+    {
+        _gemMaterial = (StandardMaterial3D)((QuadMesh)Gem.Mesh).Material.Duplicate();
+
+        // TODO placeholder: remove once a looked-at enemy's Status has a proper display.
+        Vector3 center = Vector3.Up * (_fillMesh.Size.Y / 2f + GemGap + GemRadius);
+        SurfaceTool surface = new();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+
+        // Vertex color multiplies the material's, so the border stays black whatever the element.
+        AddDiamond(surface, center, GemRadius, Colors.Black);
+        AddDiamond(surface, center, GemRadius - GemBorder, Colors.White);
+
+        Gem.Mesh = surface.Commit();
+        Gem.MaterialOverride = _gemMaterial;
+    }
+
+    private static void AddDiamond(SurfaceTool surface, Vector3 center, float radius, Color color)
+    {
+        Vector3 top = center + Vector3.Up * radius;
+        Vector3 right = center + Vector3.Right * radius;
+        Vector3 bottom = center + Vector3.Down * radius;
+        Vector3 left = center + Vector3.Left * radius;
+
+        foreach (Vector3 vertex in new[] { top, right, bottom, bottom, left, top })
+        {
+            surface.SetColor(color);
+            surface.AddVertex(vertex);
+        }
     }
 }

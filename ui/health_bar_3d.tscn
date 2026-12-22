@@ -22,13 +22,29 @@ cull_mode = 2
 material = SubResource("StandardMaterial3D_fill")
 size = Vector2(1, 0.12)
 
-[node name="HealthBar3D" type="Node3D" node_paths=PackedStringArray("Fill", "Empty")]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gem"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+no_depth_test = true
+cull_mode = 2
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_gem"]
+material = SubResource("StandardMaterial3D_gem")
+size = Vector2(0.2, 0.2)
+
+[node name="HealthBar3D" type="Node3D" node_paths=PackedStringArray("Fill", "Empty", "Gem")]
 script = ExtResource("1_healthbar")
 Fill = NodePath("Fill")
 Empty = NodePath("Empty")
+Gem = NodePath("Gem")
 
 [node name="Fill" type="MeshInstance3D" parent="."]
 mesh = SubResource("QuadMesh_fill")
 
 [node name="Empty" type="MeshInstance3D" parent="."]
 mesh = SubResource("QuadMesh_empty")
+
+[node name="Gem" type="MeshInstance3D" parent="."]
+visible = false
+mesh = SubResource("QuadMesh_gem")

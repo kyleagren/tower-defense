@@ -6,12 +6,7 @@ public static class ElementTags
 {
     private static readonly Tag[] _all = { Tag.Fire, Tag.Water, Tag.Cold, Tag.Lightning, Tag.Wind };
 
-    // Wind is consumer-only and never becomes a Status others could consume. Also what Harvest can
-    // be fed, since it charges off Statuses.
-    private static readonly Tag[] _statusCapable = { Tag.Fire, Tag.Water, Tag.Cold, Tag.Lightning };
-
     public static IReadOnlyList<Tag> All => _all;
-    public static IReadOnlyList<Tag> StatusCapable => _statusCapable;
 
     // A spell's element: the first element among its tags. Null for a spell with none.
     public static Tag? Of(Spell spell)

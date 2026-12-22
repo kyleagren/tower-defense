@@ -42,7 +42,9 @@ public abstract class Debuff
         DebuffType.Burn => BurnAilment.Decode(data, attribution),
         DebuffType.Immolation => ImmolationAilment.Decode(data, attribution),
         DebuffType.Chill => ChillAilment.Decode(data),
-        DebuffType.Converged => ConvergedDebuff.Decode(data),
+        DebuffType.Shock => ShockAilment.Decode(data),
+        DebuffType.Drenched => DrenchedAilment.Decode(data),
+        DebuffType.Converged =>ConvergedDebuff.Decode(data),
         DebuffType.Taunted => TauntedDebuff.Decode(data, attribution),
         _ => null
     };
@@ -62,6 +64,9 @@ public abstract class Debuff
     // Multiplied into the host's movement speed. Debuffs that don't touch movement leave it at 1;
     // several that do compound.
     public virtual float SpeedMultiplier => 1f;
+
+    // Added to a Sentinel's chance to crit the host. Several add together.
+    public virtual float CritChanceBonus => 0f;
 
     // Two debuffs in the same slot can't coexist - applying one resolves against the other rather
     // than sitting beside it. One per type by default; Health Link widens it to one per partner,

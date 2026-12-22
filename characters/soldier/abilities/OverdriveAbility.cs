@@ -25,6 +25,10 @@ public partial class OverdriveAbility : Ability
     [Export] public float BurnDuration { get; private set; } = 3f;
     [Export] public float ChillPercent { get; private set; } = 0.3f;
     [Export] public float ChillDuration { get; private set; } = 3f;
+    [Export] public float ShockPercent { get; private set; } = 0.15f;
+    [Export] public float ShockDuration { get; private set; } = 3f;
+    [Export] public float DrenchedCritChance { get; private set; } = 0.1f;
+    [Export] public float DrenchedDuration { get; private set; } = 3f;
 
     public override string DisplayName => "Overdrive";
     public override string Description => "Spend a full Harvest gauge on piercing elemental shots.";
@@ -281,7 +285,6 @@ public partial class OverdriveAbility : Ability
         return split;
     }
 
-    // Lightning's Shock and Water's Drenched aren't built, so shots led by those apply nothing yet.
     private void ApplyAilment(Enemy enemy, DamagePacket damage)
     {
         switch (_ailmentElement)
@@ -291,6 +294,12 @@ public partial class OverdriveAbility : Ability
                 break;
             case Tag.Cold:
                 enemy.ApplyDebuff(new ChillAilment(ChillPercent, ChillDuration));
+                break;
+            case Tag.Lightning:
+                enemy.ApplyDebuff(new ShockAilment(ShockPercent, ShockDuration));
+                break;
+            case Tag.Water:
+                enemy.ApplyDebuff(new DrenchedAilment(DrenchedCritChance, DrenchedDuration));
                 break;
         }
     }

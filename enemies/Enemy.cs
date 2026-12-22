@@ -12,9 +12,6 @@ public partial class Enemy : CharacterBody3D, IDamageable
     [Export] public MeshInstance3D LegLWeakPoint { get; private set; }
     [Export] public MeshInstance3D LegRWeakPoint { get; private set; }
     [Export] public Node3D ShoulderAttachment { get; private set; }
-    // TODO placeholder: the one mesh the status tint and burn flash swap onto - the torso, so the rest
-    // of the body keeps its own look. Optional; an enemy with none wired just shows no tint.
-    [Export] public MeshInstance3D StatusMesh { get; private set; }
     [Export] public float RagdollCleanupDelay = 2f;
     [Export] public float MaxHealth = 200f;
     [Export] public float CenterMassHeight = 1f;
@@ -27,14 +24,6 @@ public partial class Enemy : CharacterBody3D, IDamageable
     [Export] public HealthBar3D HealthBar { get; private set; }
     [Export] public PackedScene FloatingTextScene { get; private set; }
 
-    // TODO placeholder: remove once there's a real way to display an enemy's element/ailments.
-    // Colors come from DamageTypeColors rather than a second hardcoded palette here, so the tint an
-    // enemy shows and the color its damage numbers use can't drift apart.
-    private static readonly Dictionary<Tag, StandardMaterial3D> _statusMaterials = BuildStatusMaterials();
-
-    private static readonly StandardMaterial3D _frostburnFlashMaterial = CreateTintMaterial(new Color(0.04f, 0.07f, 0.28f));
-    private static readonly StandardMaterial3D _blisterFlashMaterial = CreateTintMaterial(new Color(0.85f, 0.3f, 0.4f));
-
     private static readonly Material _blisterBubbleMaterial = GD.Load<Material>("res://enemies/visual_effects/blister_bubble.tres");
     private static readonly PackedScene _blisterPopScene = GD.Load<PackedScene>("res://enemies/death_effects/blister_pop.tscn");
     private const int BlisterBubbleCount = 4;
@@ -44,13 +33,26 @@ public partial class Enemy : CharacterBody3D, IDamageable
     private const float BlisterPulseAmount = 0.2f;
 
     private readonly List<MeshInstance3D> _blisterBubbles = new();
-    private const float AilmentFlashDuration = 0.1f;
+
+    private static readonly Material _wetBody = GD.Load<Material>("res://enemies/visual_effects/wet_body.tres");
+    private static readonly Material _frostBody = GD.Load<Material>("res://enemies/visual_effects/frost_body.tres");
+    private static readonly PackedScene _shockArcsScene = GD.Load<PackedScene>("res://enemies/visual_effects/shock_arcs.tscn");
+    private static readonly PackedScene _drenchedDripsScene = GD.Load<PackedScene>("res://enemies/visual_effects/drenched_drips.tscn");
+    private static readonly PackedScene _chillMistScene = GD.Load<PackedScene>("res://enemies/visual_effects/chill_mist.tscn");
+
+    private ShockArcs _shockArcs;
+    private GpuParticles3D _drenchedDrips;
+    private GpuParticles3D _chillMist;
 
     // Burning: a glow over the body and flames up a shell around it. Immolation burns hotter.
     private static readonly Material _burningGlow = GD.Load<Material>("res://enemies/visual_effects/burning_glow.tres");
     private static readonly Material _immolationGlow = GD.Load<Material>("res://enemies/visual_effects/burning_glow_hot.tres");
     private static readonly Material _burningFlames = GD.Load<Material>("res://visual_effects/flame_shell.tres");
     private static readonly Material _immolationFlames = GD.Load<Material>("res://visual_effects/flame_shell_hot.tres");
+
+    // Frostburn: the same fire, burning cold.
+    private static readonly Material _frostburnGlow = GD.Load<Material>("res://enemies/visual_effects/burning_glow_cold.tres");
+    private static readonly Material _frostburnFlames = GD.Load<Material>("res://visual_effects/flame_shell_cold.tres");
 
     private static readonly CylinderMesh _flameShellMesh = new()
     {
@@ -66,31 +68,11 @@ public partial class Enemy : CharacterBody3D, IDamageable
     private const float FlameShellWidth = 1.15f;
     private const float FlameShellHeight = 1.25f;
 
-    private static Dictionary<Tag, StandardMaterial3D> BuildStatusMaterials()
-    {
-        Dictionary<Tag, StandardMaterial3D> materials = new Dictionary<Tag, StandardMaterial3D>();
-
-        foreach (Tag element in ElementTags.StatusCapable)
-        {
-            materials[element] = CreateTintMaterial(DamageTypeColors.GetStatusOverlay(element));
-        }
-
-        return materials;
-    }
-
-    private static StandardMaterial3D CreateTintMaterial(Color color)
-    {
-        return new StandardMaterial3D { AlbedoColor = color };
-    }
-
     private bool _isDead;
     private readonly List<Debuff> _debuffs = new List<Debuff>();
-    private Material _appliedTint;
-    private Material _statusMeshRestMaterial;
-    private float _ailmentFlashTimer;
     private readonly List<MeshInstance3D> _bodyMeshes = new List<MeshInstance3D>();
     private MeshInstance3D _flameShell;
-    private Material _appliedBurnGlow;
+    private Material _appliedOverlay;
 
     public bool IsDead => _isDead;
     public bool IsDestroyed => _isDead;
@@ -192,6 +174,40 @@ public partial class Enemy : CharacterBody3D, IDamageable
     }
 
     public bool HasDebuff(DebuffType types) => (DebuffTypes & types) != 0;
+
+    private float _copyCritChanceBonus;
+
+    // Added to a Sentinel's chance to crit this enemy. Crits are rolled on the attacker's machine, so
+    // a copy needs the amount, not only which debuffs are present.
+    public float CritChanceBonus
+    {
+        get
+        {
+            if (!IsSimulatedHere)
+            {
+                return _copyCritChanceBonus;
+            }
+
+            float bonus = 0f;
+
+            foreach (Debuff debuff in _debuffs)
+            {
+                if (!debuff.IsRecovering)
+                {
+                    bonus += debuff.CritChanceBonus;
+                }
+            }
+
+            return bonus;
+        }
+    }
+
+    // CritChanceBonus, for the synchronizer.
+    public float SyncedCritChanceBonus
+    {
+        get => CritChanceBonus;
+        set => _copyCritChanceBonus = value;
+    }
 
     // Frozen or electrocuted: no steering, turning or attacking. Checked against the debuff types
     // rather than the list, so a copy - which only has the synced types - agrees with the host.
@@ -297,7 +313,6 @@ public partial class Enemy : CharacterBody3D, IDamageable
     public override void _Ready()
     {
         CurrentHealth = MaxHealth;
-        _statusMeshRestMaterial = StatusMesh?.MaterialOverride;
         Level = LevelContext.Current;
         BuildBurnVisuals();
         BuildBlisterBubbles();
@@ -318,7 +333,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
 
     public void RefreshHealthBarVisibility()
     {
-        HealthBar.Visible = DebugSettings.ShowEnemyHealthBars;
+        HealthBar.BarVisible = DebugSettings.ShowEnemyHealthBars;
     }
 
     // Safety net for enemies freed without dying. Unregistering twice is a no-op, so the Die() path
@@ -340,9 +355,79 @@ public partial class Enemy : CharacterBody3D, IDamageable
             HealthBar.SetFraction(DisplayedHealth / MaxHealth);
         }
 
-        UpdateElementalVisual((float)delta); // TODO placeholder: remove once there's a real way to display this.
-        UpdateBurnVisual();
+        UpdateStatusGem();
+        UpdateAilmentVisuals();
+    }
+
+    private void UpdateStatusGem()
+    {
+        HealthBar.SetGem(Status.HasValue ? DamageTypeColors.GetStatusColor(Status.Value) : null);
+    }
+
+    // Every machine, off the synced debuff types. All of it switches off once the enemy is dead.
+    private void UpdateAilmentVisuals()
+    {
+        UpdateBodyOverlay();
         UpdateBlisterVisual();
+        UpdateShockVisual();
+        ShowParticles(ref _drenchedDrips, _drenchedDripsScene, !_isDead && HasDebuff(DebuffType.Drenched));
+        ShowParticles(ref _chillMist, _chillMistScene, !_isDead && HasDebuff(DebuffType.Chill));
+    }
+
+    private void UpdateShockVisual()
+    {
+        bool shocked = !_isDead && HasDebuff(DebuffType.Shock);
+
+        if (_shockArcs == null)
+        {
+            if (!shocked || BodyCollision?.Shape is not CapsuleShape3D capsule)
+            {
+                return;
+            }
+
+            _shockArcs = _shockArcsScene.Instantiate<ShockArcs>();
+            _shockArcs.Position = BodyCollision.Position;
+            _shockArcs.FitTo(capsule);
+            AddChild(_shockArcs);
+        }
+
+        _shockArcs.SetActive(shocked);
+    }
+
+    // Built the first time they're needed, since most enemies never carry most ailments.
+    private void ShowParticles(ref GpuParticles3D particles, PackedScene scene, bool shown)
+    {
+        if (particles == null)
+        {
+            if (!shown)
+            {
+                return;
+            }
+
+            particles = AddBodyParticles(scene);
+        }
+
+        if (particles.Emitting != shown)
+        {
+            particles.Emitting = shown;
+        }
+    }
+
+    private GpuParticles3D AddBodyParticles(PackedScene scene)
+    {
+        GpuParticles3D particles = scene.Instantiate<GpuParticles3D>();
+
+        if (BodyCollision?.Shape is CapsuleShape3D capsule)
+        {
+            // A copy - the scene's process material is shared by every enemy.
+            ParticleProcessMaterial material = (ParticleProcessMaterial)particles.ProcessMaterial.Duplicate();
+            material.EmissionBoxExtents = new Vector3(capsule.Radius, capsule.Height * 0.45f, capsule.Radius);
+            particles.ProcessMaterial = material;
+            particles.Position = BodyCollision.Position;
+        }
+
+        AddChild(particles);
+        return particles;
     }
 
     // Collected before any subclass adds visuals of its own, so only the body's meshes are found. Weak
@@ -406,7 +491,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
         }
     }
 
-    // Every machine, off the synced debuff types. Each bubble swells and shrinks out of step with the others.
+    // Each bubble swells and shrinks out of step with the others.
     private void UpdateBlisterVisual()
     {
         bool blistered = !_isDead && HasDebuff(DebuffType.Blistered);
@@ -444,32 +529,56 @@ public partial class Enemy : CharacterBody3D, IDamageable
         mesh == HeadWeakPoint || mesh == BodyWeakPoint || mesh == ArmLWeakPoint
         || mesh == ArmRWeakPoint || mesh == LegLWeakPoint || mesh == LegRWeakPoint;
 
-    // Every machine, off the synced debuff types. Only written on a change, like the Status tint.
-    private void UpdateBurnVisual()
+    // One overlay at a time, the most dramatic first. Only written on a change.
+    private void UpdateBodyOverlay()
     {
-        bool immolated = !_isDead && HasDebuff(DebuffType.Immolation);
-        bool burning = !_isDead && HasDebuff(DebuffType.Burn);
-        Material glow = immolated ? _immolationGlow : burning ? _burningGlow : null;
+        DebuffType types = _isDead ? DebuffType.None : DebuffTypes;
+        Material overlay = null;
+        Material flames = null;
 
-        if (glow == _appliedBurnGlow)
+        if ((types & DebuffType.Immolation) != 0)
+        {
+            overlay = _immolationGlow;
+            flames = _immolationFlames;
+        }
+        else if ((types & DebuffType.Frostburn) != 0)
+        {
+            overlay = _frostburnGlow;
+            flames = _frostburnFlames;
+        }
+        else if ((types & DebuffType.Burn) != 0)
+        {
+            overlay = _burningGlow;
+            flames = _burningFlames;
+        }
+        else if ((types & DebuffType.Chill) != 0)
+        {
+            overlay = _frostBody;
+        }
+        else if ((types & DebuffType.Drenched) != 0)
+        {
+            overlay = _wetBody;
+        }
+
+        if (overlay == _appliedOverlay)
         {
             return;
         }
 
-        _appliedBurnGlow = glow;
+        _appliedOverlay = overlay;
 
         foreach (MeshInstance3D mesh in _bodyMeshes)
         {
             if (IsInstanceValid(mesh))
             {
-                mesh.MaterialOverlay = glow;
+                mesh.MaterialOverlay = overlay;
             }
         }
 
         if (_flameShell != null)
         {
-            _flameShell.MaterialOverride = immolated ? _immolationFlames : _burningFlames;
-            _flameShell.Visible = glow != null;
+            _flameShell.MaterialOverride = flames;
+            _flameShell.Visible = flames != null;
         }
     }
 
@@ -846,6 +955,9 @@ public partial class Enemy : CharacterBody3D, IDamageable
             HeadCollision.Disabled = true;
         }
 
+        // Physics processing stops with death, so nothing else would clear these.
+        UpdateAilmentVisuals();
+
         // The ragdoll takes over from wherever a copy is being shown.
         GetNodeOrNull<MotionPlayback>("Motion")?.Stop();
 
@@ -888,8 +1000,8 @@ public partial class Enemy : CharacterBody3D, IDamageable
         _ => DeathStyle.Plain
     };
 
-    // The burn glow, flame shell, status tint and weak points come off, since they'd stay as they are
-    // while the body changes under them. Each mesh passes its own color to the effect as base_color.
+    // The body overlay, flame shell and weak points come off, since they'd stay as they are while the
+    // body changes under them. Each mesh passes its own color to the effect as base_color.
     private IReadOnlyList<MeshInstance3D> HandBodyToDeathEffect(Material material)
     {
         ClearWeakPoints();
@@ -897,11 +1009,6 @@ public partial class Enemy : CharacterBody3D, IDamageable
         if (_flameShell != null)
         {
             _flameShell.Visible = false;
-        }
-
-        if (StatusMesh != null)
-        {
-            StatusMesh.MaterialOverride = _statusMeshRestMaterial;
         }
 
         List<MeshInstance3D> body = new List<MeshInstance3D>();
@@ -1096,57 +1203,6 @@ public partial class Enemy : CharacterBody3D, IDamageable
             {
                 _debuffs.RemoveAt(i);
             }
-        }
-    }
-
-    // TODO placeholder: remove this and StatusMesh once there is a real way to display
-    // an enemy's element and ailments.
-    private void UpdateElementalVisual(float delta)
-    {
-        // Burning has its own fire (UpdateBurnVisual); Frostburn and Blister still flash.
-        bool isFrostburning = HasDebuff(DebuffType.Frostburn);
-        bool isBlistered = HasDebuff(DebuffType.Blistered);
-
-        if (isFrostburning || isBlistered)
-        {
-            _ailmentFlashTimer += delta;
-            if (_ailmentFlashTimer >= 1f)
-            {
-                _ailmentFlashTimer -= 1f;
-            }
-        }
-        else
-        {
-            _ailmentFlashTimer = 0f;
-        }
-
-        bool isFlashing = (isFrostburning || isBlistered) && _ailmentFlashTimer < AilmentFlashDuration;
-
-        Material tint = null;
-        if (isFlashing)
-        {
-            tint = isFrostburning ? _frostburnFlashMaterial : _blisterFlashMaterial;
-        }
-        else if (Status.HasValue && _statusMaterials.TryGetValue(Status.Value, out StandardMaterial3D statusMaterial))
-        {
-            tint = statusMaterial;
-        }
-
-        // Only write on an actual transition. This runs every physics frame for every living enemy
-        // and the tint is usually unchanged, so reassigning unconditionally would cost a property
-        // write per enemy per frame for nothing.
-        if (tint == _appliedTint)
-        {
-            return;
-        }
-
-        _appliedTint = tint;
-
-        // Swapped in rather than drawn as a material_overlay: an opaque overlay shares the surface's
-        // depth, so whether it shows depends on draw order, and a lit one reliably loses.
-        if (StatusMesh != null)
-        {
-            StatusMesh.MaterialOverride = tint ?? _statusMeshRestMaterial;
         }
     }
 }

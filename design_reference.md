@@ -46,16 +46,15 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Shock and Drenched** — the Lightning and Water default ailments, also owed to Soldier's Overdrive ([characters.md](docs/design/characters.md), Soldier and Elementalist). Their numbers aren't designed yet.
-2. **The planned spells** ([spells.md](docs/design/spells.md), Planned spells).
-3. **Build the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): the body and staff with the element swap and five projectiles; then the rune trap; Empower; Detonate.
+1. **The planned spells** ([spells.md](docs/design/spells.md), Planned spells).
+2. **Build the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): the body and staff with the element swap and five projectiles; then the rune trap; Empower; Detonate.
 
 ## Backlog
 
 Designed or noted but not scheduled. Each is described where it lives.
 
 - **Characters** — Soldier's Harvest talent/mod hooks; Tank's Immolate target visual.
-- **Controls & UI** — stick sensitivity and invert, aim assist, rumble, button-icon art, the affix popup on a controller, an on-screen keyboard; local split-screen.
+- **Controls & UI** — stick sensitivity and invert, aim assist, rumble, button-icon art, the affix popup on a controller, an on-screen keyboard; local split-screen; a health bar at the top of the screen for the enemy you're looking at, showing its Status and debuffs (in [reactions.md](docs/design/reactions.md)).
 - **Rituals** — Rituals hitting harder with no weapon equipped (in [items.md](docs/design/items.md)).
 - **Rituals** — re-aiming a placed Ritual's Bearing or Anchor without changing its runes (needs a binding).
 - **Limited-copy runes** — none exist yet; when they do, a master list of which runes are limited, read by the build menu's limited check instead of the player's own rune entries (so a teammate editing your Ritual sees your limited runes as locked).
