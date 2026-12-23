@@ -55,7 +55,7 @@ public class EnemyCarrier
 
         LiftedAilment lift = new(duration + LiftMargin, _carry.RecoveryDuration);
 
-        if (!enemy.TryLift(lift))
+        if (!enemy.TryCarry(lift))
         {
             return;
         }

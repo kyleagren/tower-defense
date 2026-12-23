@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="FlamethrowerSpell" format=3]
+
+[ext_resource type="Script" path="res://spells/FlamethrowerSpell.cs" id="1_flamethrower"]
+[ext_resource type="PackedScene" path="res://spells/effect_volumes/flame.tscn" id="2_flame"]
+
+[resource]
+script = ExtResource("1_flamethrower")
+WheelOrder = 22
+FlameScene = ExtResource("2_flame")

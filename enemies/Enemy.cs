@@ -225,7 +225,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
 
     // Locked down: no steering, turning or attacking. Checked against the debuff types rather than the
     // list, so a copy - which only has the synced types - agrees with the host.
-    private const DebuffType ActionPreventing = DebuffType.Frozen | DebuffType.Electrocuted | DebuffType.KnockedDown | DebuffType.Lifted;
+    private const DebuffType ActionPreventing = DebuffType.Frozen | DebuffType.Electrocuted | DebuffType.KnockedDown | DebuffType.Lifted | DebuffType.Swept;
 
     public bool IsActionPrevented => HasDebuff(ActionPreventing);
 
@@ -1072,11 +1072,13 @@ public partial class Enemy : CharacterBody3D, IDamageable
     {
     }
 
-    // Host only. False when it can't be lifted right now, or ever - only a walking enemy can.
-    public virtual bool TryLift(LiftedAilment lift) => false;
+    // Host only. hold is what keeps it held. False when it can't be carried right now, or ever - only
+    // a walking enemy can.
+    public virtual bool TryCarry(HardCCAilment hold) => false;
 
-    // Where a lifted enemy should be held, renewed every physics step by whatever holds it.
-    public virtual void CarryTo(Vector3 point)
+    // Where a carried enemy should be held, renewed every physics step by whatever holds it, and how
+    // fast it's thrown when let go.
+    public virtual void CarryTo(Vector3 point, Vector3 releaseVelocity = default)
     {
     }
 

@@ -23,6 +23,9 @@ public partial class SpellEffects : Node
     // The copies of the host's standing walls, by the name of the Ritual that raised each.
     private readonly Dictionary<string, Wall> _wallCopies = new();
 
+    // The copies of the host's flames, by the name of the Ritual each pours from.
+    private readonly Dictionary<string, Flame> _flameCopies = new();
+
     public override void _Ready()
     {
         _level = LevelContext.Current;
@@ -256,6 +259,44 @@ public partial class SpellEffects : Node
         Beam copy = GD.Load<PackedScene>(scenePath).Instantiate<Beam>();
         _level.LevelRoot.AddChild(copy);
         copy.InitializeCopy(origin, direction, length, halfWidth, duration);
+    }
+
+    // Host only. Each machine's copy of the Ritual already knows the flame's size and duration.
+    public void ShowFlame(Ritual caster, Vector3 direction)
+    {
+        Rpc(MethodName.ReceiveFlame, caster.Name, direction);
+    }
+
+    public void AimFlame(Ritual caster, float yaw, float pitch)
+    {
+        Rpc(MethodName.ReceiveFlameAimed, caster.Name, yaw, pitch);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveFlame(string casterName, Vector3 direction)
+    {
+        Ritual caster = _level.RitualRoster.GetNodeOrNull<Ritual>(casterName);
+
+        if (caster == null)
+        {
+            return;
+        }
+
+        SpellCastContext context = caster.ResolveWithOwner();
+        Flame copy = context.Flame.Scene.Instantiate<Flame>();
+        caster.SpawnPoint.AddChild(copy);
+        copy.Initialize(context, direction, caster);
+        _flameCopies[casterName] = copy;
+    }
+
+    // Sent often, so a dropped one is soon replaced.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
+    private void ReceiveFlameAimed(string casterName, float yaw, float pitch)
+    {
+        if (_flameCopies.TryGetValue(casterName, out Flame copy) && IsInstanceValid(copy))
+        {
+            copy.ReceiveAim(yaw, pitch);
+        }
     }
 
     // Host only, before the sweep's first hit.

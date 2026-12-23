@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spells/effect_volumes/Tsunami.cs" id="1_tsunami"]
+[ext_resource type="PackedScene" path="res://spells/visual_effects/tsunami_strip.tscn" id="2_strip"]
+
+[node name="TsunamiSweep" type="Node3D"]
+script = ExtResource("1_tsunami")
+StripScene = ExtResource("2_strip")
+Height = 2.0

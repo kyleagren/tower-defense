@@ -179,20 +179,38 @@ A great storm summoned on its target that never moves: it lifts everyone inside,
 - **Shares Tornado's 6s before an enemy can be lifted again**, so the two can't take turns. Both carry enemies through `EnemyCarrier`.
 - **Visual:** a wide funnel of Tornado's broken rings, slightly darker and slower, open in the middle, under a turning ring of storm cloud (`storm_cloud.gdshader`). Streaks on the ground mark its edge and dust spirals in from it. The cloud gathers first and the wind drops out of it; it loosens and fades just before the drop. An infusion lights the cloud from inside and pours down the rings. No lightning in the cloud, since that would read as an infusion.
 
+## Tsunami
+
+A wide wave that rolls out from the Ritual straight toward its target, hitting each enemy it reaches once and carrying the light ones away with it. A `GroundSweep` (`Tsunami`), so Velocity and duration gear push it further and Expand widens it.
+
+- **It doesn't follow the lane**, so where the Ritual stands decides whether enemies end up further back or closer to the objective. Bearing fixes its direction.
+- **Light enemies ride the front** until the wave ends (`SweptAilment`), with no limit on how many. They can't move, attack or be shoved, and can still be hit.
+- **Brutes, and anything else above 200kg, are washed over:** they take the damage and a 50% slow for 2s (`WashedOverDebuff`).
+- **It lets go with its momentum.** Riders slide about a meter, which can take them over a ledge, then re-path.
+- **Terrain breaks it piece by piece.** The wave is strips half a meter wide, each following the ground and crashing on its own at a wall or a drop, dropping only its own riders.
+- **Passes through Ice and Earth Walls, but its riders don't**, like Tornado's passengers.
+- **Can't be swept again for 6s after**, separately from being lifted, so a Tsunami can deliver a pack into a Tempest. The wave still damages an enemy it can't sweep.
+- **Visual:** a 2m wave with a curling crest, foam and spray, one plane per strip bent by `tsunami.gdshader`, each strip's edges meeting its neighbours'. A crashed strip splashes and falls flat, leaving a wet sheen that fades. Riders tip back and bob.
+
+## Flamethrower
+
+A stream of fire poured down a line for 4s, hitting everything in it four times a second with no push. It rewards keeping enemies in the fire, so it pays off beside slows, walls, freezes and long straight lanes. Short reach: 6m.
+
+- **It turns slowly to follow its target**, 45° a second, so a pack is swept along but a quick enemy close by can outrun it. It keeps a target until that enemy dies or can't be reached, then takes the Ritual's current one. Bearing fixes its direction instead.
+- **Its own delivery** (`FlameCastEffect`, placing a `Flame`), sharing `Beam`'s shape and its stop at the first terrain through `BeamShape`. Extend lengthens it, Expand widens it, and duration gear keeps it burning longer.
+- **An ongoing cast**, like Ice Wall: the cooldown starts when the fire stops. The cast time passes while it burns, so cast speed does nothing for it. A broken Ritual's flame goes out.
+- **With nothing in range**, a manually activated one still fires, along its last aim.
+- **Every tick is an ordinary Fire hit**, so enemies in it almost always carry Fire: strong beside another element, but it overwrites other Statuses just as fast. Worth watching with on-hit runes, which get up to 16 chances a cast.
+- **Every machine runs its own flame** under its copy of the Ritual; the host sends only the aim, ten times a second.
+- **Visual:** two nested shells of streaming fire (`flamethrower.gdshader`), narrow at the Ritual and widening to the damage's width, with embers, smoke at the far end and an orange glow on the ground. It surges out as it starts, and goes out from the Ritual end first.
+
 ## Spells that never hit
 
 Rain and Black Ice deal no damage, so `Spell.DealsHits` is false on both and every on-hit rune — Chill and all the reactions — refuses them; they'd otherwise sit socketed and silent.
 
 ## Planned spells
 
-Grouped by the system they share, so each new system is paid for once. Worked roughly in this order.
+Worked roughly in this order.
 
-**1. Forced movement.** Enemies whose position something else controls for a while — carried, held aloft, swept. Each may cap how many enemies it holds.
-
-- **Tsunami** — a `GroundSweep` that pushes back enemies below a mass threshold and damages them.
-
-**2. One-offs.**
-
-- **Flamethrower** — a `Beam` that stays active and ticks longer than Water Cannon, with no push. A `Line` spell.
 - **Frozen Orb** — a slow traveler in the `GroundSweep` family rather than a projectile. It pulses damage at intervals, slows down once among enemies, and stops at walls like everything else.
 - **Force Field** — protects Rituals in an area; enemies that attack one are knocked back and take Lightning damage. The first spell that reacts to a Ritual being hit. Niche by design: one Force Field against Shroud on four Rituals.

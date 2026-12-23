@@ -14,4 +14,6 @@ public class CarryCastData
     public float LiftRadius;
     // How much it slows enemies too heavy to lift, from 0 to 1.
     public float HeavySlow;
+    // In seconds, for a slow that outlasts contact.
+    public float HeavySlowDuration;
 }

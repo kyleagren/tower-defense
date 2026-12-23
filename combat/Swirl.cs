@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 
 // Wind reacting with whatever Status it finds. A hit led by Wind, landing on an enemy with a Status
-// while another enemy stands close by, takes that Status and bursts it outward as damage of its
-// element - an ordinary hit, so it sets the Status again on everything it touches. Built into Wind
-// itself rather than a rune, so any Wind hit swirls, Sentinel's or Ritual's. Burst hits carry no
-// Wind and no runes, so a swirl can never set off another.
+// while another enemy stands close by, takes that Status and bursts outward as damage of its element,
+// or of the element the hit itself carries if it's infused - an ordinary hit, so it sets that Status
+// on everything it touches. Built into Wind itself rather than a rune, so any Wind hit swirls,
+// Sentinel's or Ritual's. Burst hits carry no Wind and no runes, so a swirl can never set off another.
 public static class Swirl
 {
     private static readonly PackedScene _vortexScene = GD.Load<PackedScene>("res://combat/visual_effects/swirl_vortex.tscn");
@@ -29,15 +29,18 @@ public static class Swirl
 
         struck.RemoveStatus();
 
+        // An infused hit spreads the element it carries, whatever Status it found.
+        Tag element = hit.Damage.DominantElement ?? statusBefore.Value;
+
         DamagePacket burst = new DamagePacket { Origin = hit.Damage.Origin, Source = hit.Damage.Source };
-        burst.AddElement(statusBefore.Value, hit.Damage.WindDamage * GameRules.SwirlDamageFraction);
+        burst.AddElement(element,hit.Damage.WindDamage * GameRules.SwirlDamageFraction);
 
         foreach (Enemy enemy in caught)
         {
             enemy.TakeDamage(new Hit { Damage = burst, Attribution = hit.Attribution });
         }
 
-        LevelContext.Current.SpellEffects.ShowSwirl(_vortexScene, struck.GlobalPosition, GameRules.SwirlRadius, DamageTypeColors.Get(statusBefore.Value));
+        LevelContext.Current.SpellEffects.ShowSwirl(_vortexScene, struck.GlobalPosition, GameRules.SwirlRadius, DamageTypeColors.Get(element));
     }
 
     // Wind has to be the largest share of the hit, Physical included. A damage-over-time tick or a

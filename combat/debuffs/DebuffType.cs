@@ -24,5 +24,7 @@ public enum DebuffType
     Shock = 1 << 15,
     Drenched = 1 << 16,
     Lifted = 1 << 17,
-    Windswept = 1 << 18
+    Windswept = 1 << 18,
+    Swept = 1 << 19,
+    WashedOver = 1 << 20
 }

@@ -108,6 +108,7 @@ public class SpellCastContext
     public WallCastData Wall;
     public BombardmentCastData Bombardment;
     public BeamCastData Beam;
+    public FlameCastData Flame;
     public SweepCastData Sweep;
     public SlashCastData Slash;
     public PulseCastData Pulse;
@@ -183,6 +184,11 @@ public class SpellCastContext
         if (Sweep != null)
         {
             Sweep.Duration.Increased += durationBonus;
+        }
+
+        if (Flame != null)
+        {
+            Flame.Duration.Increased += durationBonus;
         }
 
         ElementalIncrease = new ElementalIncrease

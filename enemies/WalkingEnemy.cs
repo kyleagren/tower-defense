@@ -131,8 +131,17 @@ public partial class WalkingEnemy : Enemy
     private const float LiftedSpinSpeed = 6f;
     private const float LiftedTilt = 0.5f;
 
-    // Set while something holds this enemy aloft.
+    // How far a swept enemy's model tips back, and how far and fast it rocks from side to side.
+    private const float SweptTilt = -0.6f;
+    private const float SweptRock = 0.25f;
+    private const float SweptRockSpeed = 7f;
+
+    // Whatever carries an enemy holds it with one of these.
+    private const DebuffType Carrying = DebuffType.Lifted | DebuffType.Swept;
+
+    // Set while something carries this enemy.
     private Vector3? _carryPoint;
+    private Vector3 _releaseVelocity;
     private uint _groundCollisionMask;
 
     // Added to the next step's movement, then cleared.
@@ -220,6 +229,11 @@ public partial class WalkingEnemy : Enemy
         if (HasDebuff(DebuffType.Lifted))
         {
             Skeleton.Rotation = _skeletonRestRotation + new Vector3(LiftedTilt, Time.GetTicksMsec() / 1000f * LiftedSpinSpeed, 0f);
+        }
+        else if (HasDebuff(DebuffType.Swept))
+        {
+            float rock = Mathf.Sin(Time.GetTicksMsec() / 1000f * SweptRockSpeed) * SweptRock;
+            Skeleton.Rotation = _skeletonRestRotation + new Vector3(SweptTilt, 0f, rock);
         }
         else
         {
@@ -341,7 +355,7 @@ public partial class WalkingEnemy : Enemy
 
         if (_carryPoint.HasValue)
         {
-            if (HasDebuff(DebuffType.Lifted))
+            if (HasDebuff(Carrying))
             {
                 ProcessCarried(delta);
                 return;
@@ -408,14 +422,15 @@ public partial class WalkingEnemy : Enemy
         }
     }
 
-    public override bool TryLift(LiftedAilment lift)
+    public override bool TryCarry(HardCCAilment hold)
     {
-        if (IsDead || _carryPoint.HasValue || !ApplyDebuff(lift))
+        if (IsDead || _carryPoint.HasValue || !ApplyDebuff(hold))
         {
             return false;
         }
 
         _carryPoint = GlobalPosition;
+        _releaseVelocity = Vector3.Zero;
         _knockbackVelocity = Vector3.Zero;
         _launched = false;
         _fallSpeed = 0f;
@@ -427,11 +442,12 @@ public partial class WalkingEnemy : Enemy
         return true;
     }
 
-    public override void CarryTo(Vector3 point)
+    public override void CarryTo(Vector3 point, Vector3 releaseVelocity = default)
     {
         if (_carryPoint.HasValue)
         {
             _carryPoint = point;
+            _releaseVelocity = releaseVelocity;
         }
     }
 
@@ -458,8 +474,8 @@ public partial class WalkingEnemy : Enemy
         Vector3 toWalkable = NavigationServer3D.MapGetClosestPoint(NavAgent.GetNavigationMap(), GlobalPosition) - GlobalPosition;
         toWalkable.Y = 0f;
 
-        // Drag bleeds this off over exactly the distance to cover.
-        _knockbackVelocity = toWalkable * KnockbackDrag;
+        // Drag bleeds this off over exactly the distance to cover, plus however far it was thrown.
+        _knockbackVelocity = toWalkable * KnockbackDrag + _releaseVelocity;
     }
 
     // A sideways push slides it; an upward part launches it, a stiff hop that lands upright, since a

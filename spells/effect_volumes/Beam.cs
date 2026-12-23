@@ -1,5 +1,4 @@
 using Godot;
-using System.Collections.Generic;
 
 // A straight beam that hits everything along it on a few quick ticks, then fades. Hits are a shape
 // query at each tick rather than an Area3D, so the first lands the moment the beam appears instead
@@ -16,11 +15,7 @@ public partial class Beam : Node3D
     public float Duration { get; private set; }
     public float Length { get; private set; }
 
-    // Generous: a wide beam down a packed lane can hold many enemies, and each can report more than
-    // one shape.
-    private const int MaxResults = 64;
-
-    private PhysicsShapeQueryParameters3D _query;
+    private float _halfWidth;
     private DamagePacket _damage;
     private SpellHit _spellHit;
     private float _ragdollForce;
@@ -36,20 +31,13 @@ public partial class Beam : Node3D
     {
         Place(origin, direction, length, halfWidth, (data.TickCount - 1) * data.TickInterval + Linger);
 
+        _halfWidth = halfWidth;
         _damage = damage;
         _spellHit = spellHit;
         _ragdollForce = ragdollForce;
         _pushImpulse = data.PushImpulse;
         _tickInterval = data.TickInterval;
         _ticksLeft = data.TickCount;
-
-        // The cylinder's axis is its local Y, turned onto the beam's -Z and centered halfway out.
-        _query = new PhysicsShapeQueryParameters3D
-        {
-            Shape = new CylinderShape3D { Radius = halfWidth, Height = length },
-            Transform = new Transform3D(GlobalBasis * new Basis(Vector3.Right, -Mathf.Pi / 2f), origin + direction * length / 2f),
-            CollisionMask = PhysicsLayers.Enemies
-        };
 
         Tick();
     }
@@ -95,16 +83,9 @@ public partial class Beam : Node3D
 
         Vector3 forward = -GlobalBasis.Z;
         Vector3 push = new Vector3(forward.X, 0f, forward.Z).Normalized() * _pushImpulse;
-        HashSet<Enemy> struck = new HashSet<Enemy>();
 
-        foreach (Godot.Collections.Dictionary result in GetWorld3D().DirectSpaceState.IntersectShape(_query, MaxResults))
+        foreach (Enemy enemy in BeamShape.EnemiesInside(this, GlobalPosition, forward, Length, _halfWidth))
         {
-            // An enemy with a head hitbox reports once per shape.
-            if (result["collider"].As<Node3D>() is not Enemy enemy || enemy.IsDead || !struck.Add(enemy))
-            {
-                continue;
-            }
-
             enemy.TakeDamage(_spellHit.CreateHit(_damage, forward * _ragdollForce));
 
             if (_pushImpulse > 0f && !enemy.IsDead)
