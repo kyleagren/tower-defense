@@ -17,6 +17,12 @@ public partial class RitualVisual : Node3D
 
     private static readonly Vector3 _mainRockSize = new Vector3(0.34f, 0.2f, 0.34f);
 
+    private static readonly StringName _chargeParameter = "charge";
+    private static readonly StringName _vitalityParameter = "vitality";
+    private static readonly StringName _rotationParameter = "rotation";
+    private static readonly StringName _fillParameter = "fill";
+    private static readonly StringName _readyParameter = "ready";
+
     [Export] public MeshInstance3D Core { get; private set; }
     [Export] public Node3D CrystalOrbit { get; private set; }
     [Export] public Node3D SymbolOrbit { get; private set; }
@@ -65,6 +71,11 @@ public partial class RitualVisual : Node3D
     private float _symbolAngle;
     private float _circleAngle;
     private float _vitality = 1f;
+
+    // What the shaders were last told, so only changes are sent.
+    private float _shownFill = -1f;
+    private float _shownVitality = -1f;
+    private bool? _shownReady;
 
     public override void _Ready()
     {
@@ -239,15 +250,8 @@ public partial class RitualVisual : Node3D
         _symbolAngle += _appearance.SymbolOrbitSpeed * motion;
         _circleAngle += _appearance.CircleSpinSpeed * motion;
 
-        Core.SetInstanceShaderParameter("charge", _ritual.Readiness.Fill);
-        Core.SetInstanceShaderParameter("vitality", _vitality);
-        RuneCircle.SetInstanceShaderParameter("rotation", _circleAngle);
-        RuneCircle.SetInstanceShaderParameter("vitality", _vitality);
-        RuneCircle.SetInstanceShaderParameter("fill", _ritual.Readiness.Fill);
-        RuneCircle.SetInstanceShaderParameter("ready", _ritual.Readiness.IsReady ? 1f : 0f);
-        Glyph.Modulate = new Color(_glyphColor, _vitality);
-        Glyph.OutlineModulate = new Color(_glyphOutline, _vitality);
-
+        UpdateReadiness();
+        UpdateVitality();
         UpdateCrystals();
         UpdateRocks();
         UpdateSymbols();
@@ -256,6 +260,56 @@ public partial class RitualVisual : Node3D
         if (Particles.Emitting != emit)
         {
             Particles.Emitting = emit;
+        }
+    }
+
+    private void UpdateReadiness()
+    {
+        RuneCircle.SetInstanceShaderParameter(_rotationParameter, _circleAngle);
+
+        float fill = _ritual.Readiness.Fill;
+        bool ready = _ritual.Readiness.IsReady;
+
+        if (fill != _shownFill)
+        {
+            _shownFill = fill;
+            Core.SetInstanceShaderParameter(_chargeParameter, fill);
+            RuneCircle.SetInstanceShaderParameter(_fillParameter, fill);
+        }
+
+        if (ready != _shownReady)
+        {
+            _shownReady = ready;
+            RuneCircle.SetInstanceShaderParameter(_readyParameter, ready ? 1f : 0f);
+        }
+    }
+
+    private void UpdateVitality()
+    {
+        if (_vitality == _shownVitality)
+        {
+            return;
+        }
+
+        _shownVitality = _vitality;
+        Core.SetInstanceShaderParameter(_vitalityParameter, _vitality);
+        RuneCircle.SetInstanceShaderParameter(_vitalityParameter, _vitality);
+        Glyph.Modulate = new Color(_glyphColor, _vitality);
+        Glyph.OutlineModulate = new Color(_glyphOutline, _vitality);
+
+        foreach (Crystal crystal in _crystals)
+        {
+            crystal.Mesh.SetInstanceShaderParameter(_vitalityParameter, _vitality);
+        }
+
+        foreach (Rock rock in _rocks)
+        {
+            rock.Mesh.SetInstanceShaderParameter(_vitalityParameter, _vitality);
+        }
+
+        foreach (Label3D symbol in _symbols)
+        {
+            symbol.Modulate = new Color(_symbolColor, _vitality * 0.8f);
         }
     }
 
@@ -272,7 +326,6 @@ public partial class RitualVisual : Node3D
             Basis spin = new Basis(Vector3.Up, _time * _appearance.CrystalSpin + crystal.Phase);
 
             crystal.Mesh.Transform = new Transform3D(crystal.Tilt * spin, position);
-            crystal.Mesh.SetInstanceShaderParameter("vitality", _vitality);
         }
     }
 
@@ -283,7 +336,6 @@ public partial class RitualVisual : Node3D
             float bob = Mathf.Sin(_time * RockBobFrequency + rock.Phase) * RockBobHeight;
             float settle = (1f - _vitality) * rock.SettleDrop;
             rock.Mesh.Position = rock.RestPosition + Vector3.Up * (bob - settle);
-            rock.Mesh.SetInstanceShaderParameter("vitality", _vitality);
         }
     }
 
@@ -297,7 +349,6 @@ public partial class RitualVisual : Node3D
             float angle = Mathf.Tau * i / count + _symbolAngle;
             Vector3 flat = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * _appearance.SymbolOrbitRadius;
             _symbols[i].Position = tilt * flat;
-            _symbols[i].Modulate = new Color(_symbolColor, _vitality * 0.8f);
         }
     }
 }

@@ -203,6 +203,21 @@ public partial class SpellEffects : Node
         copy.InitializeCopy(position, radius, duration);
     }
 
+    // Host only, for a volume shown under a name.
+    public void InfuseVolume(Tempest volume, Tag element)
+    {
+        Rpc(MethodName.ReceiveVolumeInfused, volume.Name, (int)element);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveVolumeInfused(string name, int element)
+    {
+        if (_level.LevelRoot.GetNodeOrNull(name) is Tempest copy)
+        {
+            copy.Infuse((Tag)element);
+        }
+    }
+
     // Host only: ends a named volume's copies before their time is up.
     public void EndVolume(string name)
     {

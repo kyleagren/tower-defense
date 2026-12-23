@@ -5,20 +5,20 @@ using Godot;
 // unchanged - what differs between those is data and the scene it's instantiated from.
 public partial class Bombardment : EffectVolume
 {
-    private DamagePacket _damagePerTick;
-    private SpellHit _spellHit;
+    protected DamagePacket DamagePerTick { get; private set; }
+    protected SpellHit SpellHit { get; private set; }
 
     // Damage is a rate, so a longer window deals more in total, and the scene's tick cadence changes
     // only how that rate is sliced, never how much it adds up to per second.
-    public void Initialize(Vector3 position, float radius, float duration, DamagePacket damagePerSecond, SpellHit spellHit)
+    public virtual void Initialize(Vector3 position, float radius, float duration, SpellCastContext context)
     {
-        base.Initialize(position, radius, duration);
-        _damagePerTick = damagePerSecond * TickInterval;
-        _spellHit = spellHit;
+        Initialize(position, radius, duration);
+        DamagePerTick = context.Damage * TickInterval;
+        SpellHit = context.SpellHit;
     }
 
     protected override void OnTick(Enemy enemy)
     {
-        enemy.TakeDamage(_spellHit.CreateHit(_damagePerTick, Vector3.Zero));
+        enemy.TakeDamage(SpellHit.CreateHit(DamagePerTick, Vector3.Zero));
     }
 }

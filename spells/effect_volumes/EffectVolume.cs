@@ -31,6 +31,10 @@ public abstract partial class EffectVolume : Area3D
     private int _tickCount;
     private int _ticksFired;
 
+    protected IReadOnlyList<Enemy> Occupants => _occupants;
+    protected float Elapsed => _elapsed;
+    protected float Remaining => _duration - _elapsed;
+
     public override void _Ready()
     {
         CollisionLayer = 0;
@@ -79,8 +83,13 @@ public abstract partial class EffectVolume : Area3D
         // frame the duration runs out still lands.
         if (_ticksFired >= _tickCount && _elapsed >= _duration)
         {
+            OnEnded();
             QueueFree();
         }
+    }
+
+    protected virtual void OnEnded()
+    {
     }
 
     private void TickOccupants()

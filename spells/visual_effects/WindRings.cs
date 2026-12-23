@@ -17,6 +17,10 @@ public partial class WindRings : MeshInstance3D
     // How far a ring's middle sits from the axis, as a share of the ring's own radius.
     [Export] public float OffCenter { get; private set; } = 0.15f;
     [Export] public float BandHalfWidth { get; private set; } = 0.09f;
+    // How far bands lean outward, so they show from above as well as from the side. High lies flat.
+    [Export] public float BandLean { get; private set; } = 0.6f;
+    // How much rings differ from each other.
+    [Export] public float Variation { get; private set; } = 0.15f;
     // The most a ring tips, in radians.
     [Export] public float Tilt { get; private set; } = 0.12f;
     // Radians per second.
@@ -29,9 +33,6 @@ public partial class WindRings : MeshInstance3D
     private const int CoreSlices = 6;
     // Against the rings around it.
     private const float CoreWidth = 0.8f;
-    // Bands lean outward this much, so they show from above as well as from the side.
-    private const float BandLean = 0.6f;
-    private const float Variation = 0.15f;
     private const float TailOpacity = 0.35f;
     // The share of an arc its blunt front end takes up.
     private const float HeadLength = 0.15f;
@@ -39,17 +40,17 @@ public partial class WindRings : MeshInstance3D
     private const float BoundsMargin = 1f;
     private const float MaxTimeOffset = 100f;
 
-    // One mesh per scene, since every instance of a scene has the same shape.
+    // One mesh per node of each scene, since every instance of a scene has the same shape.
     private static readonly Dictionary<string, ArrayMesh> _built = new();
 
     public override void _Ready()
     {
-        string scene = Owner.SceneFilePath;
+        string key = $"{Owner.SceneFilePath}:{Name}";
 
-        if (!_built.TryGetValue(scene, out ArrayMesh mesh))
+        if (!_built.TryGetValue(key, out ArrayMesh mesh))
         {
             mesh = Build();
-            _built[scene] = mesh;
+            _built[key] = mesh;
         }
 
         Mesh = mesh;
@@ -67,7 +68,10 @@ public partial class WindRings : MeshInstance3D
         surface.Begin(Mesh.PrimitiveType.Triangles);
 
         // First, so the rings draw over it.
-        AddCore(surface);
+        if (CoreOpacity > 0f)
+        {
+            AddCore(surface);
+        }
 
         RandomNumberGenerator rng = new() { Seed = 1 };
 
@@ -142,7 +146,7 @@ public partial class WindRings : MeshInstance3D
 
     private static Vector3 Around(float angle) => new(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
 
-    private static float Vary(RandomNumberGenerator rng) => rng.RandfRange(1f - Variation, 1f + Variation);
+    private float Vary(RandomNumberGenerator rng) => rng.RandfRange(1f - Variation, 1f + Variation);
 
     private static void AddQuad(SurfaceTool surface, Point a, Point b, Point c, Point d)
     {

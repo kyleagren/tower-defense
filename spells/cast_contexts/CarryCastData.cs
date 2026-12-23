@@ -1,5 +1,6 @@
 public class CarryCastData
 {
+    // 0 for no limit.
     public int MaxEnemies;
     // Kilograms. Anything heavier stays on the ground.
     public float MaxMass;
@@ -11,4 +12,6 @@ public class CarryCastData
     public float PullSpeed;
     // How close to the center an enemy must get to be lifted, as a share of the sweep's radius.
     public float LiftRadius;
+    // How much it slows enemies too heavy to lift, from 0 to 1.
+    public float HeavySlow;
 }

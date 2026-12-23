@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TempestSpell" format=3]
+
+[ext_resource type="Script" path="res://spells/TempestSpell.cs" id="1_tempest"]
+[ext_resource type="PackedScene" path="res://spells/effect_volumes/tempest.tscn" id="2_storm"]
+
+[resource]
+script = ExtResource("1_tempest")
+WheelOrder = 20
+StormScene = ExtResource("2_storm")

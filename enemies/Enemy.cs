@@ -1192,10 +1192,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
     private void SpawnDamageNumber(DamagePacket amount)
     {
         (Color fill, Color outline) = DamageTypeColors.GetForDamage(amount);
-
-        FloatingCombatText text = FloatingTextScene.Instantiate<FloatingCombatText>();
-        Level.LevelRoot.AddChild(text);
-        text.Show(GetJitteredCenterMass(0.2f), amount.Total, fill, outline, amount.IsCrit);
+        Level.DamageNumbers.Add(FloatingTextScene, Level.LevelRoot, GetJitteredCenterMass(0.2f), amount.Total, fill, outline, amount.IsCrit);
     }
 
     private static bool TrySplitInfusedWind(DamagePacket amount, out DamagePacket wind, out DamagePacket infusion)

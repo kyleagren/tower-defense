@@ -8,7 +8,7 @@ using Godot;
 // is hit bounds that regardless of how many hits land at once.
 public partial class FloatingCombatText : Node3D
 {
-    private const int MaxActive = 30;
+    public const int MaxActive = 30;
 
     [Export] public Label3D Label { get; private set; }
     [Export] public float RiseDistance = 1f;

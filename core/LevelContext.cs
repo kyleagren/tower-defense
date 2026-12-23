@@ -15,6 +15,7 @@ public partial class LevelContext : Node
     public ActiveRegistry<Enemy> Enemies { get; } = new();
     public ActiveRegistry<WallSegment> WallSegments { get; } = new();
     public ActiveRegistry<FloatingCombatText> FloatingCombatTexts { get; } = new();
+    public DamageNumberQueue DamageNumbers { get; } = new();
     public ActiveRegistry<Ritual> Rituals { get; } = new();
     public ActiveRegistry<WorldItem> WorldItems { get; } = new();
 

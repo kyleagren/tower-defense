@@ -60,7 +60,7 @@ Wind's first spell: a small twister that travels along the ground through every 
 
 - **A ground sweep, not a projectile** (`GroundSweep`, through `SweepCastEffect`). It starts at the Ritual's base, heads flat toward the target and follows the terrain up and down; a wall, or a drop deeper than one step, ends it. Not being a projectile keeps Salvo, Nova, Return, Pierce and Chain off it. Other ground-wind spells are meant to reuse it.
 - **It lives for a duration, not a distance**, so reach is speed × duration: Velocity (which takes Projectile _or_ the `Traveling` tag) and duration gear both push it further. Expand widens it.
-- **Infusion** (`WindInfusion`, declared by the `Infusion` component and shared with Wind Blade and Tornado). The first enemy it touches carrying a Status hands it that element, locked for the rest of the sweep. Every hit after is 60% Wind, 40% that element (`BaseInfusionShare`) — Wind still leads, so it keeps swirling, and on an enemy with no Status the element's share paints it, so an infused Gust leaves its element down the line. Those hits can't set off reactions: reactions belong to runes, and a Gust carries none that fit.
+- **Infusion** (`WindInfusion`, declared by the `Infusion` component and shared with Wind Blade, Tornado and Tempest). The first enemy it touches carrying a Status hands it that element, locked for the rest of the sweep. Every hit after is 60% Wind, 40% that element (`BaseInfusionShare`) — Wind still leads, so it keeps swirling, and on an enemy with no Status the element's share paints it, so an infused Gust leaves its element down the line. Those hits can't set off reactions: reactions belong to runes, and a Gust carries none that fit.
 - **Visual:** a short stack of broken, brush-like rings spinning off-center around a faint core, leaning forward as it goes (`WindRings`, shared with Tornado). Infused, a deeper, glowing version of the element's color climbs it from the ground up.
 - **Damage numbers split for infused Wind only** — a hit that's Wind plus exactly one other element shows one number per color. Every other mix stays one number; the number cap means many small mixed hits would bury the screen.
 - **Every machine runs the same movement against the same terrain**, so a copy follows the host's path from its starting point alone; only an infusion is sent on.
@@ -167,6 +167,18 @@ A tall twister that travels along the ground, picks enemies up and carries them 
 - **Can't be lifted again for 6s after** (`LiftedAilment`; [reactions.md](reactions.md), Crowd-control limits).
 - **Visual:** a 4m funnel of Gust's broken rings, wide at the base, swaying and trailing behind as it travels. Dust spirals in from the pull's edge, showing its reach. Carried enemies tip over and spin.
 
+## Tempest
+
+A great storm summoned on its target that never moves: it lifts everyone inside, holds them circling for 10s, then drops them. Very long cooldown (35s). Its value is holding a whole pack still for other Rituals: long enough to be worth the wait, without being the default best crowd control.
+
+- **A `Bombardment`** (`Tempest`), like Ice Storm, so Expand, Anchor and duration gear fit. It casts at whatever its target is, one Grunt included; placing it well is the player's job.
+- **No limit on how many it holds**, and anyone who walks in while it lasts is picked up too. They circle spread out over distance and height, leaving the eye clear, and other Rituals can still hit them.
+- **It simply lets go at the end.** The fall does no damage and no stun.
+- **Enemies above 200kg stay on the ground**, slowed by 50% while inside (`WindsweptDebuff`).
+- **Damage is 5 Wind a second**, infusing like Gust. Kept low because swirl grows with the size of the pack, and this pack has no cap.
+- **Shares Tornado's 6s before an enemy can be lifted again**, so the two can't take turns. Both carry enemies through `EnemyCarrier`.
+- **Visual:** a wide funnel of Tornado's broken rings, slightly darker and slower, open in the middle, under a turning ring of storm cloud (`storm_cloud.gdshader`). Streaks on the ground mark its edge and dust spirals in from it. The cloud gathers first and the wind drops out of it; it loosens and fades just before the drop. An infusion lights the cloud from inside and pours down the rings. No lightning in the cloud, since that would read as an infusion.
+
 ## Spells that never hit
 
 Rain and Black Ice deal no damage, so `Spell.DealsHits` is false on both and every on-hit rune — Chill and all the reactions — refuses them; they'd otherwise sit socketed and silent.
@@ -177,7 +189,6 @@ Grouped by the system they share, so each new system is paid for once. Worked ro
 
 **1. Forced movement.** Enemies whose position something else controls for a while — carried, held aloft, swept. Each may cap how many enemies it holds.
 
-- **Tempest** — summoned in one spot, swirls everything there in the air, then drops it. Very long cooldown. Lifts and holds enemies the way Tornado does (`Enemy.TryLift`, `CarryTo`).
 - **Tsunami** — a `GroundSweep` that pushes back enemies below a mass threshold and damages them.
 
 **2. One-offs.**
