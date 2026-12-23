@@ -124,6 +124,20 @@ public partial class WalkingEnemy : Enemy
     // How far a knocked-down enemy's model tips back - nearly flat.
     private const float KnockdownTilt = -1.4f;
 
+    // Fast enough to keep up with whatever carries it, circling included.
+    private const float CarrySpeed = 14f;
+
+    // Radians per second, and how far the model tips, while it's held aloft.
+    private const float LiftedSpinSpeed = 6f;
+    private const float LiftedTilt = 0.5f;
+
+    // Set while something holds this enemy aloft.
+    private Vector3? _carryPoint;
+    private uint _groundCollisionMask;
+
+    // Added to the next step's movement, then cleared.
+    private Vector3 _drag;
+
     private MeshInstance3D _iceBlock;
     private MeshInstance3D _electricShell;
     private Vector3 _skeletonRestPosition;
@@ -203,9 +217,16 @@ public partial class WalkingEnemy : Enemy
             ? _skeletonRestPosition + new Vector3((float)GD.RandRange(-1.0, 1.0), (float)GD.RandRange(-1.0, 1.0), (float)GD.RandRange(-1.0, 1.0)) * JitterDistance
             : _skeletonRestPosition;
 
-        Skeleton.Rotation = HasDebuff(DebuffType.KnockedDown)
-            ? _skeletonRestRotation + new Vector3(KnockdownTilt, 0f, 0f)
-            : _skeletonRestRotation;
+        if (HasDebuff(DebuffType.Lifted))
+        {
+            Skeleton.Rotation = _skeletonRestRotation + new Vector3(LiftedTilt, Time.GetTicksMsec() / 1000f * LiftedSpinSpeed, 0f);
+        }
+        else
+        {
+            Skeleton.Rotation = HasDebuff(DebuffType.KnockedDown)
+                ? _skeletonRestRotation + new Vector3(KnockdownTilt, 0f, 0f)
+                : _skeletonRestRotation;
+        }
     }
 
     public override void _ExitTree()
@@ -318,6 +339,17 @@ public partial class WalkingEnemy : Enemy
 
         UpdateDistanceToGoal();
 
+        if (_carryPoint.HasValue)
+        {
+            if (HasDebuff(DebuffType.Lifted))
+            {
+                ProcessCarried(delta);
+                return;
+            }
+
+            EndCarry();
+        }
+
         if (IsKnockedBack)
         {
             ProcessKnockback(delta);
@@ -376,11 +408,66 @@ public partial class WalkingEnemy : Enemy
         }
     }
 
+    public override bool TryLift(LiftedAilment lift)
+    {
+        if (IsDead || _carryPoint.HasValue || !ApplyDebuff(lift))
+        {
+            return false;
+        }
+
+        _carryPoint = GlobalPosition;
+        _knockbackVelocity = Vector3.Zero;
+        _launched = false;
+        _fallSpeed = 0f;
+        NavAgent.Velocity = Vector3.Zero;
+
+        // Terrain and walls still stop it, but other enemies and Rituals don't.
+        _groundCollisionMask = CollisionMask;
+        CollisionMask = PhysicsLayers.World | PhysicsLayers.Obstacles | PhysicsLayers.EnemyBarrier;
+        return true;
+    }
+
+    public override void CarryTo(Vector3 point)
+    {
+        if (_carryPoint.HasValue)
+        {
+            _carryPoint = point;
+        }
+    }
+
+    public override void Drag(Vector3 velocity)
+    {
+        _drag += velocity;
+    }
+
+    private void ProcessCarried(double delta)
+    {
+        Velocity = ((_carryPoint.Value - GlobalPosition) / (float)delta).LimitLength(CarrySpeed);
+        MoveAndSlide();
+        _walkAnimator.Animate(1.0, delta);
+    }
+
+    // Falls like any launched enemy, sliding toward the nearest ground it can walk on.
+    private void EndCarry()
+    {
+        _carryPoint = null;
+        CollisionMask = _groundCollisionMask;
+        _launched = true;
+        _fallSpeed = 0f;
+
+        Vector3 toWalkable = NavigationServer3D.MapGetClosestPoint(NavAgent.GetNavigationMap(), GlobalPosition) - GlobalPosition;
+        toWalkable.Y = 0f;
+
+        // Drag bleeds this off over exactly the distance to cover.
+        _knockbackVelocity = toWalkable * KnockbackDrag;
+    }
+
     // A sideways push slides it; an upward part launches it, a stiff hop that lands upright, since a
-    // real tumble would need a stand-up animation per enemy type. Gravity brings it back down.
+    // real tumble would need a stand-up animation per enemy type. Gravity brings it back down. One
+    // held aloft can't be shoved.
     protected override void ResolveKnockback(Vector3 impulse)
     {
-        if (IsDead)
+        if (IsDead || _carryPoint.HasValue)
         {
             return;
         }
@@ -804,17 +891,20 @@ public partial class WalkingEnemy : Enemy
     }
 
     // The avoidance server keeps answering with the last steering velocity it was given, so without
-    // this a knocked-back enemy would walk on under its own knockback.
+    // this a knocked-back or carried enemy would walk on under it.
     private void OnVelocityComputed(Vector3 safeVelocity)
     {
-        if (IsKnockedBack)
+        Vector3 drag = _drag;
+        _drag = Vector3.Zero;
+
+        if (IsKnockedBack || _carryPoint.HasValue)
         {
             return;
         }
 
         float delta = (float)GetPhysicsProcessDeltaTime();
         float fallSpeed = UpdateFallSpeed(delta);
-        Velocity = new Vector3(safeVelocity.X, -fallSpeed, safeVelocity.Z);
+        Velocity = new Vector3(safeVelocity.X + drag.X, -fallSpeed, safeVelocity.Z + drag.Z);
         StepClimber.TryStepUp(this, Velocity, delta, StepHeight);
         MoveAndSlide();
     }

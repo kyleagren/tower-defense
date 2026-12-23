@@ -175,6 +175,20 @@ public partial class Enemy : CharacterBody3D, IDamageable
 
     public bool HasDebuff(DebuffType types) => (DebuffTypes & types) != 0;
 
+    // Host only: copies aren't told about recovering ailments.
+    public bool IsRecoveringFrom(DebuffType type)
+    {
+        foreach (Debuff debuff in _debuffs)
+        {
+            if (debuff.Type == type && debuff.IsRecovering)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private float _copyCritChanceBonus;
 
     // Added to a Sentinel's chance to crit this enemy. Crits are rolled on the attacker's machine, so
@@ -209,9 +223,9 @@ public partial class Enemy : CharacterBody3D, IDamageable
         set => _copyCritChanceBonus = value;
     }
 
-    // Frozen or electrocuted: no steering, turning or attacking. Checked against the debuff types
-    // rather than the list, so a copy - which only has the synced types - agrees with the host.
-    private const DebuffType ActionPreventing = DebuffType.Frozen | DebuffType.Electrocuted | DebuffType.KnockedDown;
+    // Locked down: no steering, turning or attacking. Checked against the debuff types rather than the
+    // list, so a copy - which only has the synced types - agrees with the host.
+    private const DebuffType ActionPreventing = DebuffType.Frozen | DebuffType.Electrocuted | DebuffType.KnockedDown | DebuffType.Lifted;
 
     public bool IsActionPrevented => HasDebuff(ActionPreventing);
 
@@ -1055,6 +1069,20 @@ public partial class Enemy : CharacterBody3D, IDamageable
 
     // No-op for an enemy that can't be moved, like the training dummy.
     protected virtual void ResolveKnockback(Vector3 impulse)
+    {
+    }
+
+    // Host only. False when it can't be lifted right now, or ever - only a walking enemy can.
+    public virtual bool TryLift(LiftedAilment lift) => false;
+
+    // Where a lifted enemy should be held, renewed every physics step by whatever holds it.
+    public virtual void CarryTo(Vector3 point)
+    {
+    }
+
+    // Host only. Adds to this physics step's movement without interrupting it, unlike a knockback, so
+    // whatever drags an enemy calls this every step.
+    public virtual void Drag(Vector3 velocity)
     {
     }
 

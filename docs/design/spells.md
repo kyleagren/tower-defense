@@ -60,8 +60,8 @@ Wind's first spell: a small twister that travels along the ground through every 
 
 - **A ground sweep, not a projectile** (`GroundSweep`, through `SweepCastEffect`). It starts at the Ritual's base, heads flat toward the target and follows the terrain up and down; a wall, or a drop deeper than one step, ends it. Not being a projectile keeps Salvo, Nova, Return, Pierce and Chain off it. Other ground-wind spells are meant to reuse it.
 - **It lives for a duration, not a distance**, so reach is speed × duration: Velocity (which takes Projectile _or_ the `Traveling` tag) and duration gear both push it further. Expand widens it.
-- **Infusion** (`WindInfusion`, declared by the `Infusion` component and shared with Wind Blade). The first enemy it touches carrying a Status hands it that element, locked for the rest of the sweep. Every hit after is 60% Wind, 40% that element (`BaseInfusionShare`) — Wind still leads, so it keeps swirling, and on an enemy with no Status the element's share paints it, so an infused Gust leaves its element down the line. Those hits can't set off reactions: reactions belong to runes, and a Gust carries none that fit.
-- **Visual:** a translucent Wind-green cone, tip down, with darker stripes spiralling up its sides and curling in on its top, so it always reads as spinning. Infused, the stripes take the element's color.
+- **Infusion** (`WindInfusion`, declared by the `Infusion` component and shared with Wind Blade and Tornado). The first enemy it touches carrying a Status hands it that element, locked for the rest of the sweep. Every hit after is 60% Wind, 40% that element (`BaseInfusionShare`) — Wind still leads, so it keeps swirling, and on an enemy with no Status the element's share paints it, so an infused Gust leaves its element down the line. Those hits can't set off reactions: reactions belong to runes, and a Gust carries none that fit.
+- **Visual:** a short stack of broken, brush-like rings spinning off-center around a faint core, leaning forward as it goes (`WindRings`, shared with Tornado). Infused, a deeper, glowing version of the element's color climbs it from the ground up.
 - **Damage numbers split for infused Wind only** — a hit that's Wind plus exactly one other element shows one number per color. Every other mix stays one number; the number cap means many small mixed hits would bury the screen.
 - **Every machine runs the same movement against the same terrain**, so a copy follows the host's path from its starting point alone; only an infusion is sent on.
 
@@ -149,8 +149,23 @@ A short, wide gust out from the Ritual toward its target — 3.5m long, 4m wide 
 
 - **A one-tick `Beam`**, like Lightning Rail: instant, stopping at the first terrain, with Expand widening it and Extend lengthening it.
 - **The push** is flat, 2000 kg·m/s divided by mass like any knockback — about 4m on a Grunt, a little over 1m on a Brute. Meant to beat Shield Slam once a player builds a Ritual around it, without needing one early. Several on one lane could chain into a stall; worth watching.
-- **It doesn't infuse**, unlike Gust and Wind Blade, but every hit is Wind, so it swirls.
+- **It doesn't infuse**, unlike the other Wind spells, but every hit is Wind, so it swirls.
 - **Visual:** a translucent wind-green block the size of the blast, fading out over 0.25s (`wind_blast.gdshader`, fed the blast's age through `Beam.FadeMesh`). Streaks rushing along it were tried and read worse than the plain block.
+
+## Tornado
+
+A tall twister that travels along the ground, picks enemies up and carries them to the end of its path. A `GroundSweep` like Gust (`Tornado`), so Velocity, Expand and duration gear all fit.
+
+- **Travels from the Ritual toward its target**, so a badly placed one carries enemies closer to the objective. Placing it well is the skill, and Bearing fixes its direction.
+- **Damages everything inside it on contact and every 0.5s after**, carried or not. Each tick is an ordinary small Wind hit, so it swirls. A held pack carrying a Status swirls on every tick, which multiplies the damage — the payoff for pairing it with another element, and the first thing to watch when tuning.
+- **Infuses like Gust**, taking on the first Status it finds and marking everything it hits after with it. Infused ticks swirl for less, since less of each is Wind, so against a pack that already carries a Status this buys a reliable spread rather than more damage.
+- **Draws enemies in to its center**, from out to twice its radius, so Expand widens it too. The pull is weak at its edge and outruns the tornado near the middle. Enemies keep walking against it, so a Grunt can only escape the outermost part, and heavier enemies are dragged less. It stops pulling while full, and leaves alone anyone who can't be lifted again yet.
+- **Lifts only those that reach the center column**, up to 5. They spiral up and circle inside it, can't move, attack or be shoved, and can still be hit. Anyone past the cap only takes the damage, until a place frees up.
+- **Too heavy to lift above 200kg**, so Brutes only take the damage and a slight drag.
+- **Lets go where it ends**, nudging each enemy toward the nearest ground it can walk on; it re-paths once it lands.
+- **Passes through Ice and Earth Walls, but its passengers don't:** one that snags on a wall falls out, so it can't carry a pack through a maze.
+- **Can't be lifted again for 6s after** (`LiftedAilment`; [reactions.md](reactions.md), Crowd-control limits).
+- **Visual:** a 4m funnel of Gust's broken rings, wide at the base, swaying and trailing behind as it travels. Dust spirals in from the pull's edge, showing its reach. Carried enemies tip over and spin.
 
 ## Spells that never hit
 
@@ -162,8 +177,7 @@ Grouped by the system they share, so each new system is paid for once. Worked ro
 
 **1. Forced movement.** Enemies whose position something else controls for a while — carried, held aloft, swept. Each may cap how many enemies it holds.
 
-- **Tornado** — a `GroundSweep` that picks enemies up and carries them to the end of its path.
-- **Tempest** — summoned in one spot, swirls everything there in the air, then drops it. Very long cooldown.
+- **Tempest** — summoned in one spot, swirls everything there in the air, then drops it. Very long cooldown. Lifts and holds enemies the way Tornado does (`Enemy.TryLift`, `CarryTo`).
 - **Tsunami** — a `GroundSweep` that pushes back enemies below a mass threshold and damages them.
 
 **2. One-offs.**

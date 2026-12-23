@@ -15,6 +15,12 @@ public abstract class HardCCAilment : Debuff
 
     public override bool IsRecovering => _activeRemaining <= 0f;
 
+    // Lets go early, straight into recovering.
+    public void EndActive()
+    {
+        _activeRemaining = 0f;
+    }
+
     public override DebuffApplication ResolveAgainst(Debuff existing) => DebuffApplication.Discard;
 
     public override bool Tick(Enemy enemy, float delta)

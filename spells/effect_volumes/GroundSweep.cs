@@ -2,9 +2,9 @@ using Godot;
 using System.Collections.Generic;
 
 // Something that travels along the ground for a duration, following the terrain up and down, and
-// hits each enemy it passes through once - Gust's twister. A wall, or a drop deeper than one step,
-// ends it early. Every machine runs the same movement against the same terrain, so a copy follows
-// the host's path without being told where it went.
+// hits each enemy it passes through, once or on an interval - Gust's twister. A wall, or a drop deeper
+// than one step, ends it early. Every machine runs the same movement against the same terrain, so a
+// copy follows the host's path without being told where it went.
 public partial class GroundSweep : Node3D
 {
     // Authored at unit radius, standing on the origin; scaled sideways to the sweep's radius.
@@ -12,7 +12,7 @@ public partial class GroundSweep : Node3D
     [Export] public float Height { get; private set; } = 1.8f;
     // The most it can climb or drop between frames and still count as following the ground.
     [Export] public float MaxStep { get; private set; } = 0.5f;
-    // Carries the infusion stripes.
+    // Takes on the infusion's color.
     [Export] public GeometryInstance3D Body { get; private set; }
 
     // Set by SpellEffects on the host's sweep and on each copy of it, so the two can be matched.
@@ -20,33 +20,43 @@ public partial class GroundSweep : Node3D
 
     private const int MaxResults = 64;
 
-    private readonly HashSet<Enemy> _struck = new();
+    // How long an element's color takes to climb from the ground to the top.
+    private const float InfuseTime = 0.2f;
+
+    // When each enemy can next be hit, against _elapsed.
+    private readonly Dictionary<Enemy, float> _nextHitAt = new();
     private readonly PhysicsRayQueryParameters3D _ray = new() { CollisionMask = PhysicsLayers.World };
     private PhysicsShapeQueryParameters3D _query;
     private Vector3 _direction;
     private float _speed;
-    private float _remaining;
+    private float _elapsed;
+    private float _tickInterval;
     private DamagePacket _damage;
     private SpellHit _spellHit;
     private float _ragdollForce;
     private WindInfusion _infusion;
     private bool _isCopy;
 
-    // Called from the Ritual's physics step, so the first hit's space query is safe here.
-    public void Initialize(Vector3 start, Vector3 direction, float speed, float radius, float duration, DamagePacket damage, float ragdollForce, float infusionShare, SpellHit spellHit)
-    {
-        Place(start, direction, speed, radius, duration);
+    protected float Radius { get; private set; }
+    protected float Remaining { get; private set; }
 
-        _damage = damage;
-        _ragdollForce = ragdollForce;
-        _infusion = new WindInfusion(infusionShare);
-        _spellHit = spellHit;
+    // Called from the Ritual's physics step, so the first hit's space query is safe here.
+    public void Initialize(Vector3 start, Vector3 direction, float radius, SpellCastContext context)
+    {
+        Place(start, direction, context.Sweep.Speed.Value, radius, context.Sweep.Duration.Value);
+
+        _damage = context.Damage;
+        _ragdollForce = context.RagdollForce.Value;
+        _infusion = new WindInfusion(context.Infusion?.Share ?? 0f);
+        _spellHit = context.SpellHit;
+        _tickInterval = context.Sweep.TickInterval;
         _query = new PhysicsShapeQueryParameters3D
         {
             Shape = new CylinderShape3D { Radius = radius, Height = Height },
             CollisionMask = PhysicsLayers.Enemies
         };
 
+        OnInitialized(context);
         HitWhatsInside();
     }
 
@@ -59,10 +69,12 @@ public partial class GroundSweep : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
-        _remaining -= (float)delta;
+        _elapsed += (float)delta;
+        Remaining -= (float)delta;
 
-        if (_remaining <= 0f || !TryStep(_speed * (float)delta))
+        if (Remaining <= 0f || !TryStep(_speed * (float)delta))
         {
+            OnEnded();
             QueueFree();
             return;
         }
@@ -70,15 +82,32 @@ public partial class GroundSweep : Node3D
         if (!_isCopy)
         {
             HitWhatsInside();
+            OnMoved((float)delta);
         }
+    }
+
+    // The first two run on the host's sweep only.
+    protected virtual void OnInitialized(SpellCastContext context)
+    {
+    }
+
+    protected virtual void OnMoved(float delta)
+    {
+    }
+
+    protected virtual void OnEnded()
+    {
     }
 
     private void Place(Vector3 start, Vector3 direction, float speed, float radius, float duration)
     {
         GlobalPosition = start;
+        // The visual leans along its path.
+        GlobalBasis = Basis.LookingAt(direction, Vector3.Up);
         _direction = direction;
         _speed = speed;
-        _remaining = duration;
+        Radius = radius;
+        Remaining = duration;
         Footprint.Scale = new Vector3(radius, 1f, radius);
     }
 
@@ -118,11 +147,14 @@ public partial class GroundSweep : Node3D
 
         foreach (Godot.Collections.Dictionary result in GetWorld3D().DirectSpaceState.IntersectShape(_query, MaxResults))
         {
-            // Once per enemy per sweep, however many frames it stays inside or shapes it reports.
-            if (result["collider"].As<Node3D>() is not Enemy enemy || enemy.IsDead || !_struck.Add(enemy))
+            // An enemy can report several shapes, and stays inside for many frames.
+            if (result["collider"].As<Node3D>() is not Enemy enemy || enemy.IsDead
+                || (_nextHitAt.TryGetValue(enemy, out float nextHitAt) && _elapsed < nextHitAt))
             {
                 continue;
             }
+
+            _nextHitAt[enemy] = _tickInterval > 0f ? _elapsed + _tickInterval : float.PositiveInfinity;
 
             // Read first, since the hit itself may change it.
             Tag? statusBefore = enemy.Status;
@@ -139,7 +171,12 @@ public partial class GroundSweep : Node3D
     // On every machine: the host's sweep when it picks the element up, each copy when told.
     public void Infuse(Tag element)
     {
-        Body.SetInstanceShaderParameter("infused", 1f);
         Body.SetInstanceShaderParameter("infusion_color", DamageTypeColors.Get(element));
+        Body.CreateTween().TweenMethod(Callable.From<float>(SetInfused), 0f, 1f, InfuseTime);
+    }
+
+    private void SetInfused(float amount)
+    {
+        Body.SetInstanceShaderParameter("infused", amount);
     }
 }
