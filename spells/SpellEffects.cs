@@ -331,6 +331,20 @@ public partial class SpellEffects : Node
         }
     }
 
+    public void SettleSweep(FrozenOrb orb, Vector3 position)
+    {
+        Rpc(MethodName.ReceiveSweepSettled, orb.ReplicaId, position);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveSweepSettled(int id, Vector3 position)
+    {
+        if (_sweepCopies.TryGetValue(id, out GroundSweep copy) && copy is FrozenOrb orb)
+        {
+            orb.SettleAt(position);
+        }
+    }
+
     // Host only. Each machine's copy of the Ritual already holds the wall's placement.
     public void RaiseWall(Ritual caster)
     {

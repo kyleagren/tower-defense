@@ -34,8 +34,8 @@ public partial class GroundSweep : Node3D
     private SpellHit _spellHit;
     private float _ragdollForce;
     private WindInfusion _infusion;
-    private bool _isCopy;
 
+    protected bool IsCopy { get; private set; }
     protected float Radius { get; private set; }
     protected Vector3 Direction { get; private set; }
     protected float Speed { get; private set; }
@@ -59,13 +59,13 @@ public partial class GroundSweep : Node3D
         };
 
         OnInitialized(context);
-        HitWhatsInside();
+        HitEnemies();
     }
 
     // Another machine's view of a sweep the host sent: it travels the same path, never hitting.
     public void InitializeCopy(Vector3 start, Vector3 direction, float speed, float radius, float duration)
     {
-        _isCopy = true;
+        IsCopy = true;
         Place(start, direction, speed, radius, duration);
     }
 
@@ -81,14 +81,14 @@ public partial class GroundSweep : Node3D
             return;
         }
 
-        if (!_isCopy)
+        if (!IsCopy)
         {
-            HitWhatsInside();
+            HitEnemies();
             OnMoved((float)delta);
         }
     }
 
-    // OnInitialized, OnMoved and OnHit run on the host's sweep only.
+    // OnInitialized, HitEnemies, OnMoved and OnHit run on the host's sweep only.
     protected virtual void OnInitialized(SpellCastContext context)
     {
     }
@@ -166,7 +166,8 @@ public partial class GroundSweep : Node3D
             .OfType<Enemy>();
     }
 
-    private void HitWhatsInside()
+    // Hits whoever is inside, each once or on its own interval.
+    protected virtual void HitEnemies()
     {
         foreach (Enemy enemy in EnemiesInside())
         {
@@ -177,21 +178,25 @@ public partial class GroundSweep : Node3D
             }
 
             _nextHitAt[enemy] = _tickInterval > 0f ? Elapsed + _tickInterval : float.PositiveInfinity;
+            Hit(enemy);
+        }
+    }
 
-            // Read first, since the hit itself may change it.
-            Tag? statusBefore = enemy.Status;
-            enemy.TakeDamage(_spellHit.CreateHit(_infusion.Apply(_damage), Direction * _ragdollForce));
+    protected void Hit(Enemy enemy, float damageMultiplier = 1f)
+    {
+        // Read first, since the hit itself may change it.
+        Tag? statusBefore = enemy.Status;
+        enemy.TakeDamage(_spellHit.CreateHit(_infusion.Apply(_damage) * damageMultiplier, Direction * _ragdollForce));
 
-            if (_infusion.TryPickUp(statusBefore))
-            {
-                Infuse(_infusion.Element.Value);
-                LevelContext.Current.SpellEffects.InfuseSweep(this, _infusion.Element.Value);
-            }
+        if (_infusion.TryPickUp(statusBefore))
+        {
+            Infuse(_infusion.Element.Value);
+            LevelContext.Current.SpellEffects.InfuseSweep(this, _infusion.Element.Value);
+        }
 
-            if (!enemy.IsDead)
-            {
-                OnHit(enemy);
-            }
+        if (!enemy.IsDead)
+        {
+            OnHit(enemy);
         }
     }
 

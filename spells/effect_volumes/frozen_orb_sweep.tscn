@@ -1,0 +1,268 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spells/effect_volumes/FrozenOrb.cs" id="1_orb"]
+[ext_resource type="Shader" path="res://spells/visual_effects/ice_orb.gdshader" id="2_shader"]
+[ext_resource type="PackedScene" path="res://spells/visual_effects/frost_pulse.tscn" id="3_pulse"]
+[ext_resource type="PackedScene" path="res://spells/visual_effects/frost_shatter.tscn" id="4_shatter"]
+[ext_resource type="Script" path="res://spells/visual_effects/WindRings.cs" id="5_rings"]
+[ext_resource type="Shader" path="res://spells/visual_effects/wind_rings.gdshader" id="6_rings_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_swirl"]
+render_priority = 1
+shader = ExtResource("6_rings_shader")
+shader_parameter/wind_color = Color(0.45, 0.76, 1, 0.75)
+shader_parameter/highlight_color = Color(0.9, 0.98, 1, 0.9)
+shader_parameter/sway = 0.0
+shader_parameter/lean = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_edge"]
+render_priority = 1
+shader = ExtResource("6_rings_shader")
+shader_parameter/wind_color = Color(0.5, 0.8, 1, 0.6)
+shader_parameter/highlight_color = Color(0.88, 0.97, 1, 0.8)
+shader_parameter/sway = 0.0
+shader_parameter/lean = 0.0
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ice"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ice"]
+seamless = true
+noise = SubResource("FastNoiseLite_ice")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ice"]
+shader = ExtResource("2_shader")
+shader_parameter/noise = SubResource("NoiseTexture2D_ice")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_spike"]
+shader = ExtResource("2_shader")
+shader_parameter/noise = SubResource("NoiseTexture2D_ice")
+shader_parameter/lumpiness = 0.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_ball"]
+radius = 0.42
+height = 0.84
+radial_segments = 20
+rings = 10
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_spike"]
+top_radius = 0.0
+bottom_radius = 0.13
+height = 0.36
+radial_segments = 5
+rings = 1
+
+[sub_resource type="Gradient" id="Gradient_soft"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_soft"]
+gradient = SubResource("Gradient_soft")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_mist"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(0.75, 0.9, 1, 0, 0.8, 0.93, 1, 0.3, 0.85, 0.95, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_mist"]
+gradient = SubResource("Gradient_mist")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_mist"]
+emission_shape = 1
+emission_sphere_radius = 0.4
+angle_min = -180.0
+angle_max = 180.0
+direction = Vector3(0, 0, 1)
+spread = 60.0
+initial_velocity_min = 0.2
+initial_velocity_max = 0.7
+gravity = Vector3(0, -0.5, 0)
+scale_min = 0.6
+scale_max = 1.1
+color_ramp = SubResource("GradientTexture1D_mist")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mist"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_soft")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_mist"]
+material = SubResource("StandardMaterial3D_mist")
+size = Vector2(1, 1)
+
+[sub_resource type="Gradient" id="Gradient_trail"]
+offsets = PackedFloat32Array(0, 0.1, 1)
+colors = PackedColorArray(0.8, 0.94, 1, 0, 0.8, 0.94, 1, 0.4, 0.7, 0.88, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_trail"]
+gradient = SubResource("Gradient_trail")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_trail"]
+emission_shape = 3
+emission_box_extents = Vector3(0.2, 0, 0.1)
+direction = Vector3(0, 0, 1)
+spread = 0.0
+initial_velocity_min = 0.0
+initial_velocity_max = 0.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.6
+scale_max = 1.1
+color_ramp = SubResource("GradientTexture1D_trail")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_trail"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_soft")
+
+[sub_resource type="QuadMesh" id="QuadMesh_trail"]
+material = SubResource("StandardMaterial3D_trail")
+size = Vector2(1, 1)
+orientation = 1
+
+[node name="FrozenOrbSweep" type="Node3D" node_paths=PackedStringArray("Visual", "Ball", "Footprint")]
+script = ExtResource("1_orb")
+Footprint = NodePath("Visual/Footprint")
+Visual = NodePath("Visual")
+Ball = NodePath("Visual/Ball")
+PulseScene = ExtResource("3_pulse")
+ShatterScene = ExtResource("4_shatter")
+Height = 2.5
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Ball" type="Node3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+
+[node name="Ice" type="MeshInstance3D" parent="Visual/Ball"]
+mesh = SubResource("SphereMesh_ball")
+material_override = SubResource("ShaderMaterial_ice")
+
+[node name="Spikes" type="Node3D" parent="Visual/Ball"]
+transform = Transform3D(1, 0, 0, 0, 0.906, -0.423, 0, 0.423, 0.906, 0, 0, 0)
+
+[node name="Spike1" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Spike2" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, -0.45, 0)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Spike3" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.5, 0, 0)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Spike4" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.46, 0, 0)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Spike5" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.47)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Spike6" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.5)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Spike7" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, 0.33, 0.33, 0)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Spike8" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(-0.7071, -0.7071, 0, 0.7071, -0.7071, 0, 0, 0, 1, -0.35, -0.35, 0)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Spike9" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(1, 0, 0, 0, 0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0.34, -0.34)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Spike10" type="MeshInstance3D" parent="Visual/Ball/Spikes"]
+transform = Transform3D(1, 0, 0, 0, -0.7071, -0.7071, 0, 0.7071, -0.7071, 0, -0.33, 0.33)
+mesh = SubResource("CylinderMesh_spike")
+material_override = SubResource("ShaderMaterial_spike")
+
+[node name="Footprint" type="Node3D" parent="Visual"]
+
+[node name="Swirl" type="MeshInstance3D" parent="Visual/Footprint"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_swirl")
+script = ExtResource("5_rings")
+RingCount = 7
+Height = 0.5
+BottomRadius = 0.35
+TopRadius = 0.88
+Flare = 1.0
+Fill = 0.5
+OffCenter = 0.06
+BandHalfWidth = 0.022
+BandLean = 1.0
+Variation = 0.08
+Tilt = 0.25
+BottomSpin = 6.0
+TopSpin = 3.0
+CoreOpacity = 0.0
+
+[node name="Edge" type="MeshInstance3D" parent="Visual/Footprint"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_edge")
+script = ExtResource("5_rings")
+RingCount = 3
+Height = 0.1
+BottomRadius = 0.97
+TopRadius = 1.0
+Flare = 1.0
+Fill = 0.6
+OffCenter = 0.0
+BandHalfWidth = 0.018
+BandLean = 2.0
+Variation = 0.01
+Tilt = 0.0
+BottomSpin = 2.2
+TopSpin = 1.8
+CoreOpacity = 0.0
+
+[node name="Glow" type="OmniLight3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+light_color = Color(0.5, 0.8, 1, 1)
+light_energy = 1.0
+omni_range = 4.0
+
+[node name="Mist" type="GPUParticles3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+cast_shadow = 0
+amount = 24
+lifetime = 0.9
+local_coords = false
+visibility_aabb = AABB(-10, -5, -10, 20, 10, 20)
+process_material = SubResource("ParticleProcessMaterial_mist")
+draw_pass_1 = SubResource("QuadMesh_mist")
+
+[node name="Trail" type="GPUParticles3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+cast_shadow = 0
+amount = 30
+lifetime = 1.5
+local_coords = false
+visibility_aabb = AABB(-12, -5, -12, 24, 10, 24)
+process_material = SubResource("ParticleProcessMaterial_trail")
+draw_pass_1 = SubResource("QuadMesh_trail")

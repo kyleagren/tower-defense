@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="FrozenOrbSpell" format=3]
+
+[ext_resource type="Script" path="res://spells/FrozenOrbSpell.cs" id="1_frozen_orb"]
+[ext_resource type="PackedScene" path="res://spells/effect_volumes/frozen_orb_sweep.tscn" id="2_sweep"]
+
+[resource]
+script = ExtResource("1_frozen_orb")
+WheelOrder = 23
+SweepScene = ExtResource("2_sweep")

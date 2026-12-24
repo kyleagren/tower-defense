@@ -204,13 +204,22 @@ A stream of fire poured down a line for 4s, hitting everything in it four times 
 - **Every machine runs its own flame** under its copy of the Ritual; the host sends only the aim, ten times a second.
 - **Visual:** two nested shells of streaming fire (`flamethrower.gdshader`), narrow at the Ritual and widening to the damage's width, with embers, smoke at the far end and an orange glow on the ground. It surges out as it starts, and goes out from the Ritual end first.
 
+## Frozen Orb
+
+A ball of ice that races out from the Ritual, slows to a crawl once it reaches enemies, and pulses with cold every half second until it shatters for double damage. It delivers its damage to wherever the enemies are, so it's best against thick packs. A `GroundSweep` (`FrozenOrb`), so Velocity, Expand, duration gear and Bearing fit.
+
+- **Straight toward its target, never homing.** Nothing is hit on the way out; the first pulse comes as it slows.
+- **It slows for whichever comes first:** an enemy within 60% of its pulse radius, terrain in its way, or having traveled the spell's range. The last keeps a miss from carrying it down the map without pulsing.
+- **Terrain holds it rather than ending it.** Against a wall or at the edge of a deep drop it stays put, pulsing until its time runs out. It passes through Ice and Earth Walls.
+- **5s in all, travel included**, so a closer pack takes more pulses. No pulse lands within a quarter second of the shatter.
+- **It doesn't slow enemies by itself**; that's Chill's job.
+- **The host decides when it slows** and sends where. Every machine moves it and times its pulses from there.
+- **Visual:** a spiked ball of cracked ice (`ice_orb.gdshader`) trailing mist and frost, spinning up just before it shatters. Thin icy lines swirl around it (`WindRings`), wound tight while it races out, opening to the pulse radius with streaks along its edge as it slows, and drawing back in just before the shatter. Each pulse is a ring of frost drawn onto the surfaces around it (`frost_pulse.gdshader`), so it follows slopes, shows the exact radius and dusts the enemies it passes over.
+
 ## Spells that never hit
 
 Rain and Black Ice deal no damage, so `Spell.DealsHits` is false on both and every on-hit rune — Chill and all the reactions — refuses them; they'd otherwise sit socketed and silent.
 
 ## Planned spells
 
-Worked roughly in this order.
-
-- **Frozen Orb** — a slow traveler in the `GroundSweep` family rather than a projectile. It pulses damage at intervals, slows down once among enemies, and stops at walls like everything else.
 - **Force Field** — protects Rituals in an area; enemies that attack one are knocked back and take Lightning damage. The first spell that reacts to a Ritual being hit. Niche by design: one Force Field against Shroud on four Rituals.
