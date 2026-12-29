@@ -326,7 +326,7 @@ pause={
 
 [navigation]
 
-3d/merge_rasterizer_cell_scale=0.009999999999999998
+3d/merge_rasterizer_cell_scale=0.00999999999999999
 
 [physics]
 

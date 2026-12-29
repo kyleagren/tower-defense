@@ -27,7 +27,7 @@ public partial class RemotePlacementGhost : Node3D
         AddChild(_label);
     }
 
-    public void ShowRitual(PackedScene ritualScene, float range, Vector3 position)
+    public void ShowRitual(PackedScene ritualScene, float range, bool isField, Vector3 position)
     {
         _ritual?.QueueFree();
         _ritual = new Node3D { Position = position };
@@ -42,7 +42,7 @@ public partial class RemotePlacementGhost : Node3D
 
         if (range > 0f)
         {
-            _ritual.AddChild(RitualPlacer.BuildRangeIndicator(range));
+            _ritual.AddChild(RitualPlacer.BuildCoverageIndicator(range, isField));
         }
 
         AddChild(_ritual);

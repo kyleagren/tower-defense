@@ -1,7 +1,7 @@
 using Godot;
 
 // The range circle shown while a player Alt-looks at a Ritual - a lane for a fixed-aim Ritual, its spot
-// for an Anchor one - plus the links to every Ritual it resonates with. Built fresh each time it's
+// for an Anchor one, the dome for a force field - plus the links to every Ritual it resonates with. Built fresh each time it's
 // shown, so it matches the owner's current gear.
 public partial class RitualRangeDisplay : Node3D
 {
@@ -46,7 +46,7 @@ public partial class RitualRangeDisplay : Node3D
         }
         else
         {
-            _rangeIndicator = RitualPlacer.BuildRangeIndicator(context.Range.Value);
+            _rangeIndicator = RitualPlacer.BuildCoverageIndicator(context.CoverageRadius, context.ForceField != null);
         }
 
         AddChild(_rangeIndicator);

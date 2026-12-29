@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ForceFieldSpell" format=3]
+
+[ext_resource type="Script" path="res://spells/ForceFieldSpell.cs" id="1_force_field"]
+[ext_resource type="PackedScene" path="res://spells/effect_volumes/force_field.tscn" id="2_field"]
+
+[resource]
+script = ExtResource("1_force_field")
+WheelOrder = 24
+FieldScene = ExtResource("2_field")

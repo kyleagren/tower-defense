@@ -82,6 +82,9 @@ public partial class Sapper : WalkingEnemy
 
         StartChannel(ritual);
         Rpc(MethodName.ReceiveChannelStarted);
+
+        // A channel deals no hit until it's finished, so starting one is what counts as the attack.
+        ForceField.Retaliate(ritual, this);
     }
 
     public override void Die(Vector3 ragdollImpulse, DeathStyle style)

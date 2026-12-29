@@ -216,10 +216,21 @@ A ball of ice that races out from the Ritual, slows to a crawl once it reaches e
 - **The host decides when it slows** and sends where. Every machine moves it and times its pulses from there.
 - **Visual:** a spiked ball of cracked ice (`ice_orb.gdshader`) trailing mist and frost, spinning up just before it shatters. Thin icy lines swirl around it (`WindRings`), wound tight while it races out, opening to the pulse radius with streaks along its edge as it slows, and drawing back in just before the shatter. Each pulse is a ring of frost drawn onto the surfaces around it (`frost_pulse.gdshader`), so it follows slopes, shows the exact radius and dusts the enemies it passes over.
 
+## Force Field
+
+A dome over every Ritual within 5m, its own included. Attacks on them still land, but each one costs a charge: the attacker takes 40 Lightning, and every enemy in the dome is pushed out from its center. The only spell that reacts to a Ritual being hit. Niche by design: one Force Field against Shroud on four Rituals.
+
+- **8 charges**, then the dome bursts and its 15s cooldown starts. It goes up as soon as its Ritual stands, and a field still up refills each Build phase. A pack attacking together can empty it in one volley; worth watching.
+- **One charge per attack**, however many Rituals a Brute's swing hits or fields overlap; the field nearest the struck Ritual answers.
+- **A Sapper sets it off by starting to channel**, since it never deals a hit. The shove cuts the channel, so against Sappers the field does protect while it lasts.
+- **It falls if its own Ritual breaks**, after answering the blow that broke it.
+- **The push** is 2000 kg·m/s, like Wind Blast's: about 4m on a Grunt, 1m on a Brute. Each enemy strays up to 10° to either side, so a pack fans out instead of landing in a heap. The attacker is pushed even from outside the dome. Attacks within 0.4s of each other push the crowd only once.
+- **An ongoing cast** (`ForceFieldCastEffect`, raising a `ForceField`). Each retaliation is its own Resonance pulse, since one cast can stand for a whole wave.
+- **Expand and area gear widen it.** `Spell.CentersOnRitual` keeps Extend, Far Resonance and Anchor off, since it has no reach and no spot to pick. Range only sets how far a Resonant one listens.
+- **Placing it shows the dome, not a range circle**, as does holding Alt on it, so what's inside is what's covered.
+- **Every machine runs its own field** under its copy of the Ritual; the host sends each retaliation.
+- **Visual:** a faint purple dome (`force_field.gdshader`), brighter at its silhouette and where it meets the ground or a body. One spark per charge circles the Ritual; a retaliation fires one at the attacker as an arc, flashes the dome and rolls a ripple from its crown to the ground. The dome dims as charges go and breaks up when it bursts.
+
 ## Spells that never hit
 
 Rain and Black Ice deal no damage, so `Spell.DealsHits` is false on both and every on-hit rune — Chill and all the reactions — refuses them; they'd otherwise sit socketed and silent.
-
-## Planned spells
-
-- **Force Field** — protects Rituals in an area; enemies that attack one are knocked back and take Lightning damage. The first spell that reacts to a Ritual being hit. Niche by design: one Force Field against Shroud on four Rituals.

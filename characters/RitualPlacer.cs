@@ -390,7 +390,7 @@ public partial class RitualPlacer : Node, IFieldHintSource
         }
         else if (_flow.ShowsRangeIndicator)
         {
-            _rangeIndicator = BuildRangeIndicator(_pendingContext.Range.Value);
+            _rangeIndicator = BuildCoverageIndicator(_pendingContext.CoverageRadius, _pendingContext.ForceField != null);
             _ghost.AddChild(_rangeIndicator);
         }
 
@@ -400,8 +400,8 @@ public partial class RitualPlacer : Node, IFieldHintSource
             _ghost.AddChild(_resonanceOverlay);
         }
 
-        float sharedRange = _flow.ShowsRangeIndicator && !fixedAim ? _pendingContext.Range.Value : 0f;
-        LevelContext.Current.RitualRoster.ShowGhost(sharedRange, _flow.ConstrainRitualPosition(_cursorPosition));
+        float sharedRange = _flow.ShowsRangeIndicator && !fixedAim ? _pendingContext.CoverageRadius : 0f;
+        LevelContext.Current.RitualRoster.ShowGhost(sharedRange, _pendingContext.ForceField != null, _flow.ConstrainRitualPosition(_cursorPosition));
     }
 
     private void UpdateGhostValidity()
@@ -473,6 +473,10 @@ public partial class RitualPlacer : Node, IFieldHintSource
         IsPlacing = false;
         EventBus.Instance.EmitSignal(EventBus.SignalName.PlacementModeChanged, false);
     }
+
+    // What a Ritual covers from where it stands: the dome for a force field, else its range.
+    public static MeshInstance3D BuildCoverageIndicator(float radius, bool isField) =>
+        isField ? ForceField.BuildPreview(radius) : BuildRangeIndicator(radius);
 
     // The range's true shape, painted onto whatever falls inside it (range_volume.gdshader).
     public static MeshInstance3D BuildRangeIndicator(float range) => BuildRangeVolume(range, 1f);

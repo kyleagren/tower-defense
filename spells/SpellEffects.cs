@@ -26,6 +26,9 @@ public partial class SpellEffects : Node
     // The copies of the host's flames, by the name of the Ritual each pours from.
     private readonly Dictionary<string, Flame> _flameCopies = new();
 
+    // The copies of the host's force fields, by the name of the Ritual that raised each.
+    private readonly Dictionary<string, ForceField> _fieldCopies = new();
+
     public override void _Ready()
     {
         _level = LevelContext.Current;
@@ -296,6 +299,37 @@ public partial class SpellEffects : Node
         if (_flameCopies.TryGetValue(casterName, out Flame copy) && IsInstanceValid(copy))
         {
             copy.ReceiveAim(yaw, pitch);
+        }
+    }
+
+    // Host only. Each machine's copy of the Ritual already knows the field's size and charges.
+    public void RaiseField(Ritual caster)
+    {
+        Rpc(MethodName.ReceiveFieldRaised, caster.Name);
+    }
+
+    public void ShowFieldAnswer(Ritual caster, Vector3 point, int chargesLeft)
+    {
+        Rpc(MethodName.ReceiveFieldAnswer, caster.Name, point, chargesLeft);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveFieldRaised(string casterName)
+    {
+        Ritual caster = _level.RitualRoster.GetNodeOrNull<Ritual>(casterName);
+
+        if (caster != null)
+        {
+            _fieldCopies[casterName] = ForceField.Raise(caster);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveFieldAnswer(string casterName, Vector3 point, int chargesLeft)
+    {
+        if (_fieldCopies.TryGetValue(casterName, out ForceField copy) && IsInstanceValid(copy))
+        {
+            copy.ShowAnswer(point, chargesLeft);
         }
     }
 

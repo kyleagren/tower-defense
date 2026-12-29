@@ -26,7 +26,7 @@ public partial class FixedSpotRune : Rune
         $"This ritual always lands on one spot, chosen when it's placed, whenever an enemy is there. Deals {(DamageMultiplier - 1f) * 100f:0.#}% more damage.";
 
     public override bool IsCompatibleWith(Spell spell) =>
-        base.IsCompatibleWith(spell) && !spell.Tags.Any(tag => _excludedTags.Contains(tag));
+        !spell.CentersOnRitual && base.IsCompatibleWith(spell) && !spell.Tags.Any(tag => _excludedTags.Contains(tag));
 
     public override void Apply(SpellCastContext context)
     {

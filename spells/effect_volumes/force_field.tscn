@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spells/effect_volumes/ForceField.cs" id="1_field"]
+[ext_resource type="PackedScene" path="res://spells/visual_effects/force_field_dome.tscn" id="2_dome"]
+[ext_resource type="PackedScene" path="res://spells/visual_effects/tesla_arc_visual.tscn" id="3_arc"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_spark"]
+shading_mode = 0
+albedo_color = Color(0.85, 0.65, 1, 1)
+emission_enabled = true
+emission = Color(0.65, 0.35, 1, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_spark"]
+material = SubResource("StandardMaterial3D_spark")
+radius = 0.07
+height = 0.14
+radial_segments = 12
+rings = 6
+
+[node name="ForceField" type="Node3D" node_paths=PackedStringArray("Dome", "Sparks")]
+script = ExtResource("1_field")
+Dome = NodePath("Dome")
+Sparks = NodePath("Sparks")
+SparkMesh = SubResource("SphereMesh_spark")
+ArcScene = ExtResource("3_arc")
+
+[node name="Dome" parent="." instance=ExtResource("2_dome")]
+
+[node name="Sparks" type="Node3D" parent="."]

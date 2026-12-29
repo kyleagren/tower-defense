@@ -206,11 +206,11 @@ public partial class RitualRoster : Node
         Rpc(MethodName.ReceiveGhostBegun);
     }
 
-    // range is zero for no range ring.
-    public void ShowGhost(float range, Vector3 position)
+    // range is zero for none shown. isField shows it as a force field's dome.
+    public void ShowGhost(float range, bool isField, Vector3 position)
     {
         _lastSentGhost = (position, position);
-        Rpc(MethodName.ReceiveGhostShown, range, position);
+        Rpc(MethodName.ReceiveGhostShown, range, isField, position);
     }
 
     public void MoveGhost(Vector3 position)
@@ -271,9 +271,9 @@ public partial class RitualRoster : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ReceiveGhostShown(float range, Vector3 position)
+    private void ReceiveGhostShown(float range, bool isField, Vector3 position)
     {
-        SenderGhost()?.ShowRitual(RitualScene, range, position);
+        SenderGhost()?.ShowRitual(RitualScene, range, isField, position);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]

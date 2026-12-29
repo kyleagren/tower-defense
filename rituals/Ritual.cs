@@ -62,7 +62,20 @@ public partial class Ritual : Node3D, IDamageable
     // IDamageable only asks whether this can still take damage, which a broken Ritual can't.
     bool IDamageable.IsDestroyed => Health.IsBroken;
 
-    public void TakeDamage(Hit hit) => Health.TakeDamage(hit);
+    public void TakeDamage(Hit hit)
+    {
+        if (Health.IsBroken || !IsMultiplayerAuthority())
+        {
+            return;
+        }
+
+        Health.TakeDamage(hit);
+
+        if (hit.Attribution.Source is Enemy attacker)
+        {
+            ForceField.Retaliate(this, attacker);
+        }
+    }
 
     public bool IsShrouded => IsConfigured && (_shroudedWhileWallDown || ResolveWithOwner().Shrouded);
 

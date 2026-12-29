@@ -17,6 +17,8 @@ public partial class RangeRune : Rune
 
     public override string Description => $"Increases this ritual's range by {Mathf.RoundToInt(IncreasedRangePercent * 100f)}%.";
 
+    public override bool IsCompatibleWith(Spell spell) => !spell.CentersOnRitual && base.IsCompatibleWith(spell);
+
     public override void Apply(SpellCastContext context)
     {
         context.Range.Increased += IncreasedRangePercent;

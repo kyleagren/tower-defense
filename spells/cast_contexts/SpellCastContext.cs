@@ -79,6 +79,10 @@ public class SpellCastContext
     public float SpotRadius =>
         (Bombardment?.Radius ?? Impact?.Radius ?? StatusStrike?.Radius ?? GroundEffect?.Radius ?? 0f) * (Area?.Multiplier.Value ?? 1f);
 
+    // How far out from where it stands a Ritual covers: its dome for a force field, Area included,
+    // else its range.
+    public float CoverageRadius => ForceField != null ? ForceField.Radius * (Area?.Multiplier.Value ?? 1f) : Range.Value;
+
     // Mana/capacity cost reduction is ordinary linear "Increased" (unlike cooldown), so it needs
     // an explicit floor instead - PoE's own rule that nothing can ever cost less than 1.
     public int ResolvedManaCost => Mathf.Max(1, Mathf.CeilToInt((ManaCost.Base + PlacementManaCost) * ManaCost.Multiplier));
@@ -109,6 +113,7 @@ public class SpellCastContext
     public BombardmentCastData Bombardment;
     public BeamCastData Beam;
     public FlameCastData Flame;
+    public ForceFieldCastData ForceField;
     public SweepCastData Sweep;
     public SlashCastData Slash;
     public PulseCastData Pulse;

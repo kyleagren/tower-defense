@@ -168,4 +168,9 @@ environment = ExtResource("31_environment")
 
 [node name="LevelSystems" parent="." unique_id=1477777020 instance=ExtResource("29_levelsystems")]
 
+[node name="EconomyManager" parent="LevelSystems" index="0"]
+StartingMana = 400
+
 [node name="PlayerHud" parent="." unique_id=1572700009 instance=ExtResource("30_playerhud")]
+
+[editable path="LevelSystems"]

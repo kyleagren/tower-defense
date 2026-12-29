@@ -31,6 +31,11 @@ public abstract partial class Spell : Resource
 
     // False for a spell that never damages anything directly, so runes that act on hits stay off it.
     public virtual bool DealsHits => true;
+
+    // True for a spell that covers the area around its own Ritual, so runes that change how far it
+    // reaches or where it lands stay off it.
+    public virtual bool CentersOnRitual => false;
+
     public virtual TargetPriority BaseTargetPriority { get; protected set; } = TargetPriority.ClosestToGoal;
 
     public DamagePacket BaseDamage => new DamagePacket

@@ -31,7 +31,7 @@ This file is the index. The design itself lives in one file per topic under [`do
 | [characters.md](docs/design/characters.md) | Sentinels and the Builder: Soldier and Tank kits, abilities, movement, building. |
 | [controls_and_ui.md](docs/design/controls_and_ui.md) | Input and devices, controller support, the hint bar, pause menu, options, rebinding. |
 | [rituals.md](docs/design/rituals.md) | What a Ritual is: spells, runes and tags, mana cost, targeting, line of sight, visuals, rune acquisition, damage and repair, placement, tokens, editing/copying, the radial build menu. |
-| [spells.md](docs/design/spells.md) | Every built spell, one heading each, plus planned spells. |
+| [spells.md](docs/design/spells.md) | Every built spell, one heading each. |
 | [runes.md](docs/design/runes.md) | Triggers, trigger runes, targeting runes, rune ideas not yet built. |
 | [reactions.md](docs/design/reactions.md) | Status, elemental reactions (the reaction table) and crowd-control limits. |
 | [enemies.md](docs/design/enemies.md) | Enemy types, movement and lanes, waves, the spawn wave preview, lane steering and Earth Wall. |
@@ -46,8 +46,7 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **The planned spells** ([spells.md](docs/design/spells.md), Planned spells).
-2. **Build the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): the body and staff with the element swap and five projectiles; then the rune trap; Empower; Detonate.
+1. **Build the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): the body and staff with the element swap and five projectiles; then the rune trap; Empower; Detonate.
 
 ## Backlog
 

@@ -33,8 +33,11 @@ public static class StepClimber
         Transform3D start = body.GlobalTransform;
         KinematicCollision3D blocker = new KinematicCollision3D();
 
-        // Only walking into something wall-like is a step; a slope is MoveAndSlide's to climb.
-        if (!body.TestMove(start, forward, blocker) || blocker.GetNormal().AngleTo(Vector3.Up) <= body.FloorMaxAngle)
+        // Only walking into something wall-like is a step; a slope is MoveAndSlide's to climb, and an
+        // enemy is always too tall to climb.
+        if (!body.TestMove(start, forward, blocker)
+            || blocker.GetCollider() is Enemy
+            || blocker.GetNormal().AngleTo(Vector3.Up) <= body.FloorMaxAngle)
         {
             return;
         }

@@ -124,6 +124,10 @@ public partial class WalkingEnemy : Enemy
     // How far a knocked-down enemy's model tips back - nearly flat.
     private const float KnockdownTilt = -1.4f;
 
+    // While a shove is faster than this, the enemy slips past others, or a pack would stop its front
+    // rank dead. Slower, it's solid again, which spreads it out from whoever it lands among.
+    private const float SlipPastSpeed = 4f;
+
     // Fast enough to keep up with whatever carries it, circling included.
     private const float CarrySpeed = 14f;
 
@@ -436,7 +440,9 @@ public partial class WalkingEnemy : Enemy
         _fallSpeed = 0f;
         NavAgent.Velocity = Vector3.Zero;
 
-        // Terrain and walls still stop it, but other enemies and Rituals don't.
+        // Terrain and walls still stop it, but other enemies and Rituals don't. Made solid first, so one
+        // caught mid-shove doesn't come back down still slipping past enemies.
+        SetSlipsPastEnemies(false);
         _groundCollisionMask = CollisionMask;
         CollisionMask = PhysicsLayers.World | PhysicsLayers.Obstacles | PhysicsLayers.EnemyBarrier;
         return true;
@@ -503,6 +509,7 @@ public partial class WalkingEnemy : Enemy
     // through a wall.
     private void ProcessKnockback(double delta)
     {
+        SetSlipsPastEnemies(_knockbackVelocity.Length() >= SlipPastSpeed);
         Velocity = _knockbackVelocity + Vector3.Down * UpdateFallSpeed((float)delta);
         MoveAndSlide();
         _walkAnimator.Animate(0.0, delta);
@@ -522,6 +529,11 @@ public partial class WalkingEnemy : Enemy
 
         _knockbackVelocity = Vector3.Zero;
         _repathPending = true;
+    }
+
+    private void SetSlipsPastEnemies(bool slips)
+    {
+        CollisionMask = slips ? CollisionMask & ~PhysicsLayers.Enemies : CollisionMask | PhysicsLayers.Enemies;
     }
 
     private void BeginApproachingObjective()
@@ -563,6 +575,7 @@ public partial class WalkingEnemy : Enemy
         _targetWall = null;
         _targetRitual = null;
         _movementMode = MovementMode.ChasingPlayer;
+        NavAgent.TargetDesiredDistance = AttackRange;
         NavAgent.TargetPosition = forced.GlobalPosition;
         return true;
     }
@@ -584,6 +597,7 @@ public partial class WalkingEnemy : Enemy
         {
             _targetSentinel = nearest;
             _movementMode = MovementMode.ChasingPlayer;
+            NavAgent.TargetDesiredDistance = AttackRange;
             NavAgent.TargetPosition = nearest.GlobalPosition;
         }
         else if (_movementMode == MovementMode.ChasingPlayer)
@@ -669,7 +683,9 @@ public partial class WalkingEnemy : Enemy
         _targetWall = wall;
         _movementMode = MovementMode.AttackingWall;
 
-        NavAgent.TargetDesiredDistance = AttackRange;
+        // Well inside its reach, since it strikes a segment's middle, which can be further than the
+        // nearest point on the wall. It stops as soon as one is in reach.
+        NavAgent.TargetDesiredDistance = AttackRange * 0.5f;
         NavAgent.TargetPosition = _targetWall.ClosestPointOnWall(GlobalPosition);
     }
 
