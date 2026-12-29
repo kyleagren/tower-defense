@@ -46,7 +46,7 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Finish the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): the rune trap; then Empower; then Detonate.
+1. **Finish the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): Empower; then Detonate.
 
 ## Backlog
 

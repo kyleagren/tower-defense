@@ -10,6 +10,10 @@ public partial class ElementSwapAbility : Ability
 
     private Elementalist Wielder => (Elementalist)Character;
 
+    // The swap has nothing of its own to scale, so its slot's gear goes to the staff's shots.
+    public float ShotAreaScale => ScaledArea(1f);
+    public float ShotDuration(float baseDuration) => ScaledDuration(baseDuration);
+
     protected override void Activate()
     {
         int count = ElementTags.All.Count;

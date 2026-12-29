@@ -1,7 +1,7 @@
 using Godot;
 
 // A ring of frost racing out over the ground to a radius, with whatever particles its scene holds.
-public partial class FrostPulse : Node3D
+public partial class FrostPulse : Node3D, IImpactVisual
 {
     // A 1m box, scaled to cover the pulse. Its shader draws onto the surfaces inside it.
     [Export] public MeshInstance3D Volume { get; private set; }

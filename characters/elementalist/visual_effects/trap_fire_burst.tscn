@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://characters/tank/visual_effects/immolate_eruption.tscn" id="1_eruption"]
+
+[node name="TrapFireBurst" instance=ExtResource("1_eruption")]
+ColumnHeight = 5.0
+ColumnWidth = 0.55

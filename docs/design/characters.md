@@ -27,7 +27,7 @@ An ally can stand a downed player back up sooner than the wait.
 
 Characters are **fixed-kit, not gem-built**, keeping the "too much freedom collapses into one optimal build" problem contained to towers. The fighting roster collectively goes by **Sentinel** (used in code too, e.g. `CharacterId`).
 
-**Roster:** Soldier and Tank are implemented; the Elementalist is playable with its staff and element swap, the rest of its kit still to build (below). Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
+**Roster:** Soldier and Tank are implemented; the Elementalist is playable with its staff, element swap and rune trap, the rest of its kit still to build (below). Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
 
 **Kit design principles.** Not every character needs the same four-slot template (CC + mobility + buff + panic button) — forcing that shape risks every character being the same abilities reflavored. A kit skipping CC isn't a gap that must be filled per-character; the roster compensates at a wider level. Four abilities isn't a hard requirement either; the goal was "more to do than Dungeon Defenders' two," not a fixed count. A good kit mixes genuinely new mechanics this game's systems make possible (reading and manipulating an enemy's Status) with recognizable genre tropes reskinned to fit. Kits are weighed against each other by how many decisions they ask for at once, not by slot count — two abilities sharing one slot still weigh as two.
 
@@ -122,7 +122,7 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
 
 **Its own code, never the Ritual spell pipeline** — the attacks may borrow the spells' looks, but not their machinery. Each element's basic attack is one `StaffAttack` resource holding its numbers and scenes, so an empowered version can be another of the same.
 
-**Built:** the staff and ability 1. **Not built yet:** abilities 2–4.
+**Built:** the staff and abilities 1 and 2. **Not built yet:** abilities 3 and 4.
 
 - **Weapon: a staff (built)** — slow and heavy: 100 damage at Common, +30 per rarity, 1.25 shots a second. Its basic attack fires the active element's projectile toward the crosshair, each with its own quirk. Every number is a placeholder.
   - **Cold — Ice Spear:** full damage, pierces 1, so it hits 2.
@@ -136,12 +136,18 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
   - **Right-click is a light zoom**, milder than the Soldier's, to help lead a target with a shot that takes time to travel.
   - **The staff's crystal glows in the active element's color** on every screen. A new body starts on Fire.
   - **Over the network,** the shooter's machine decides every hit; the others fly their own copy of the shot, which deals nothing.
-- **Ability 1 — element swap (built):** changes the active element, which sets the basic attack and the element of new traps. The other abilities don't follow it. **No cooldown.** Tap cycles to the next element, so a swap mid-fight never stops the aim; hold opens Overdrive's element ring (Soldier, Attunement) to pick one directly, and pointing at nothing keeps the current one. Ability mods for this slot do nothing, since there's nothing to scale.
-- **Ability 2 — rune trap:** a large circle drawn on the ground in the active element. It waits until an enemy walks onto it, then goes off a second later across the whole circle with that element's effect. At most 2 at once; a weapon mod could allow a third or fourth.
-  - **Drawn at the Elementalist's feet**, and **keeps the element it was drawn in** — so a Fire trap and a Cold trap can sit side by side, and swapping afterwards changes neither.
-  - **Over the limit, the oldest vanishes**, like Scalding Zone's cap — the ability is never blocked.
-  - **Stays until sprung**, across waves too, so traps can be laid during Build ahead of the next wave.
-  - **Effects per element:** Fire burns, Cold chills, Lightning shocks, Water drenches, Wind hits a little harder and swirls.
+- **Ability 1 — element swap (built):** changes the active element, which sets the basic attack and the element of new traps. The other abilities don't follow it. **No cooldown.** Tap cycles to the next element, so a swap mid-fight never stops the aim; hold opens Overdrive's element ring (Soldier, Attunement) to pick one directly, and pointing at nothing keeps the current one.
+  - **Ability mods for this slot go to the staff's shots**, since the swap has nothing to scale. Duration lengthens their ailments; a longer Burn deals more in total, at the same rate. Area grows the Fireball's and disc's explosions, Lightning's chain range, and the Wind Blade and Ice Spear themselves. Damage does nothing: the staff already scales with weapon damage, and a second bonus on a constant attack would be a must-have.
+- **Ability 2 — rune trap (built):** a 5m circle drawn on the ground in the active element. It waits until an enemy walks onto it, then goes off a second later: 2× the staff's damage to everything still inside, with that element's ailment for 6s at the staff's strength. Each enemy gets its own crit roll, and hits set Status. 8s cooldown, from when it's drawn. At most 2 wait at once; a weapon mod could allow a third or fourth.
+  - **Drawn at the Elementalist's feet**, and **keeps the element it was drawn in** — so a Fire trap and a Cold trap can sit side by side, and swapping afterwards changes neither. Drawn mid-jump, it lands on the ground below.
+  - **One over the limit is allowed for a second.** If any trap is sprung in that time, nothing else happens, so a trap drawn under an enemy doesn't cost a placed one it isn't touching. Otherwise the oldest is sprung and goes off after its usual second, so the ability is never blocked, no trap is wasted, and drawing on empty ground doubles as a remote trigger.
+  - **Touching traps chain:** when one goes off, any whose circle touches it follows half a second later, on down the line. An enemy standing where two overlap springs only one and the other follows, so it takes two separate hits.
+  - **Stays until sprung**, across waves and through the Elementalist's death, so traps can be laid during Build ahead of the next wave.
+  - **Reaches 2m up and down**, so enemies on another floor neither spring it nor get hit.
+  - **Wind** has no ailment; its swirl makes up for it.
+  - **Ability mods:** Area grows the circle, Damage the hit, Duration the ailment. They're settled when the trap is drawn.
+  - **Visual:** a double ring with a slowly turning band of rune marks around the element's own symbol — a flame in a triangle, waves in an upside-down triangle, a snowflake, a bolt in a diamond, or three curling arms. A low curtain of light stands on its thick outer ring, so it can be seen from a distance. Once sprung, it lights up from the middle out, spins up, and the curtain rises. Each element goes off its own way: a column of flame, a splash, a burst of ice shards, a bolt on every enemy caught, or whirling strokes of wind.
+  - **Over the network,** the Elementalist's machine decides when a trap is sprung and what it hits; the others draw it.
 - **Ability 3 — Empower:** the next basic attack becomes a big version — the kit's own burst moment between laying traps and Detonating. **One shot, 12s cooldown.**
   - **Pressing it again cancels for free;** the cooldown starts only once the empowered shot is fired.
   - **Empowered = the element's quirk turned up**, plus a shared boost to size and damage — five sets of numbers rather than five new attacks: Ice Spear pierces everything in its path, Fireball becomes a big explosion, Lightning Bolt chains to many, Wind Blade cuts a whole line and grows. An element gets a bespoke empowered version only where "more" is too dull.
@@ -152,7 +158,6 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
   - **Damage scales off the Elementalist's weapon damage**, as Immolate's eruption does off the Tank's sword. Neighbouring explosions overlap, so a packed, marked crowd takes more.
   - **Meant to be a very powerful button: a 30s cooldown, or longer.**
   - **Each explosion is modest** — big enough to engulf one neighbour on every side in a packed circle, a little more since packing that tight is rare. About 2m to start.
-- **Still open:** the trap's radius, damage and cooldown.
 
 ## Building
 

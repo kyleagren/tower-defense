@@ -17,18 +17,26 @@ public partial class StaffShot : Node3D
     private StaffAttack _attack;
     private Vector3 _direction;
     private float _rangeRemaining;
+    private float _areaScale;
     private Action<Enemy, Vector3> _onHit;
 
-    // Must already be in the tree. onHit gets each enemy and the direction it's pushed.
-    public void Launch(StaffAttack attack, Vector3 from, Vector3 direction, Action<Enemy, Vector3> onHit)
+    // Must already be in the tree. onHit gets each enemy and the direction it's pushed. areaScale
+    // widens a burst, or the shot itself if it doesn't have one.
+    public void Launch(StaffAttack attack, Vector3 from, Vector3 direction, float areaScale, Action<Enemy, Vector3> onHit)
     {
         _attack = attack;
         _direction = direction;
+        _areaScale = areaScale;
         _rangeRemaining = attack.Range;
         _onHit = onHit;
 
         GlobalPosition = from;
         LookAt(from + direction, GeometryUtils.SafeUpFor(direction));
+
+        if (attack.BurstRadius <= 0f)
+        {
+            Scale = new Vector3(areaScale, areaScale, 1f);
+        }
     }
 
     public override void _Process(double delta)
@@ -95,9 +103,10 @@ public partial class StaffShot : Node3D
     // Nearest first, so a shot that can only hit so many hits the ones it reaches first.
     private List<Enemy> EnemiesBetween(Vector3 from, Vector3 to)
     {
-        _sweepShape.Size = new Vector3(_attack.Width, _attack.Height, Mathf.Max(from.DistanceTo(to), 0.01f));
+        float widening = _attack.BurstRadius > 0f ? 1f : _areaScale;
+        _sweepShape.Size = new Vector3(_attack.Width * widening, _attack.Height * widening, Mathf.Max(from.DistanceTo(to), 0.01f));
 
-        List<Enemy> found = EnemiesTouching(_sweepShape, new Transform3D(GlobalBasis, (from + to) / 2f));
+        List<Enemy> found = EnemiesTouching(_sweepShape, new Transform3D(GlobalBasis.Orthonormalized(), (from + to) / 2f));
         found.RemoveAll(_hits.Contains);
         found.Sort((a, b) => (a.GlobalPosition - from).Dot(_direction).CompareTo((b.GlobalPosition - from).Dot(_direction)));
         return found;
@@ -109,12 +118,12 @@ public partial class StaffShot : Node3D
         {
             ExplosionVisual visual = _attack.BurstScene.Instantiate<ExplosionVisual>();
             LevelContext.Current.LevelRoot.AddChild(visual);
-            visual.Show(center, _attack.BurstRadius);
+            visual.Show(center, _attack.BurstRadius * _areaScale);
         }
 
         if (_onHit != null)
         {
-            SphereShape3D sphere = new() { Radius = _attack.BurstRadius };
+            SphereShape3D sphere = new() { Radius = _attack.BurstRadius * _areaScale };
 
             foreach (Enemy enemy in EnemiesTouching(sphere, new Transform3D(Basis.Identity, center)))
             {

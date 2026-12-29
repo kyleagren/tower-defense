@@ -2,7 +2,7 @@ using Godot;
 
 // Immolate's eruption at one enemy: a column of flame shooting up out of it, a ring of fire racing out
 // across the ground to the eruption's edge, a spray of embers, and a scorch left behind to fade.
-public partial class ImmolateEruption : Node3D
+public partial class ImmolateEruption : Node3D, IImpactVisual
 {
     [Export] public MeshInstance3D Column { get; private set; }
     [Export] public MeshInstance3D Ground { get; private set; }

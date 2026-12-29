@@ -7,6 +7,7 @@ public partial class Elementalist : Sentinel
     [Export] public Godot.Collections.Array<StaffAttack> Attacks { get; private set; } = new();
     [Export] public Node3D StaffTip { get; private set; }
     [Export] public MeshInstance3D Crystal { get; private set; }
+    [Export] public ElementSwapAbility Swap { get; private set; }
     [Export] public float CrystalGlowEnergy { get; private set; } = 2f;
     // How far the staff leans forward when looking level.
     [Export] public float StaffLeanDegrees { get; private set; } = 20f;
@@ -128,8 +129,9 @@ public partial class Elementalist : Sentinel
             return;
         }
 
-        LaunchShot(attack, origin, direction, isCopy: false);
-        Rpc(MethodName.ReceiveShot, (int)attack.Element, origin, direction);
+        float areaScale = Swap.ShotAreaScale;
+        LaunchShot(attack, origin, direction, areaScale, isCopy: false);
+        Rpc(MethodName.ReceiveShot, (int)attack.Element, origin, direction, areaScale);
     }
 
     private StaffAttack AttackFor(Tag element)
@@ -165,17 +167,17 @@ public partial class Elementalist : Sentinel
         return offset.Dot(forward) > 0.5f ? offset.Normalized() : forward;
     }
 
-    private void LaunchShot(StaffAttack attack, Vector3 origin, Vector3 direction, bool isCopy)
+    private void LaunchShot(StaffAttack attack, Vector3 origin, Vector3 direction, float areaScale, bool isCopy)
     {
         StaffShot shot = attack.ShotScene.Instantiate<StaffShot>();
         LevelContext.Current.LevelRoot.AddChild(shot);
-        shot.Launch(attack, origin, direction, isCopy ? null : (enemy, push) => Strike(enemy, attack, push));
+        shot.Launch(attack, origin, direction, areaScale, isCopy ? null : (enemy, push) => StrikeWithShot(enemy, attack, push));
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ReceiveShot(int element, Vector3 origin, Vector3 direction)
+    private void ReceiveShot(int element, Vector3 origin, Vector3 direction, float areaScale)
     {
-        LaunchShot(AttackFor((Tag)element), origin, direction, isCopy: true);
+        LaunchShot(AttackFor((Tag)element), origin, direction, areaScale, isCopy: true);
     }
 
     private void StrikeInstantly(StaffAttack attack, Vector3 origin, Vector3 direction)
@@ -200,10 +202,10 @@ public partial class Elementalist : Sentinel
 
             // Found before the hit lands, while everything is still standing where it was.
             Enemy next = struck.Count < attack.MaxHits
-                ? EnemyTargeting.FindRandom(current.GlobalPosition, attack.ChainRange, struck, sightFrom: current.CenterMass)
+                ? EnemyTargeting.FindRandom(current.GlobalPosition, attack.ChainRange * Swap.ShotAreaScale, struck, sightFrom: current.CenterMass)
                 : null;
 
-            Strike(current, attack, (points[^1] - points[^2]).Normalized());
+            StrikeWithShot(current, attack, (points[^1] - points[^2]).Normalized());
 
             if (next != null)
             {
@@ -230,42 +232,54 @@ public partial class Elementalist : Sentinel
         }
     }
 
-    private void Strike(Enemy enemy, StaffAttack attack, Vector3 push)
+    private void StrikeWithShot(Enemy enemy, StaffAttack attack, Vector3 push)
     {
         // A shot can outlive the body that fired it.
-        if (!IsInstanceValid(this) || enemy.IsDead)
+        if (IsInstanceValid(this))
+        {
+            Strike(enemy, attack.Element, AttackDamage * attack.DamageMultiplier, Swap.ShotDuration(AilmentDuration), push * attack.RagdollForce);
+        }
+    }
+
+    // One hit of an element, rolled to crit, with its ailment.
+    public void Strike(Enemy enemy, Tag element, float baseDamage, float ailmentDuration, Vector3 ragdollImpulse)
+    {
+        if (enemy.IsDead)
         {
             return;
         }
 
-        DamagePacket rolled = RollAttackDamage(enemy, AttackDamage * attack.DamageMultiplier);
+        DamagePacket rolled = RollAttackDamage(enemy, baseDamage);
         DamagePacket damage = new() { Source = rolled.Source, IsCrit = rolled.IsCrit };
-        damage.AddElement(attack.Element, rolled.Total);
+        damage.AddElement(element, rolled.Total);
 
-        enemy.TakeDamage(new Hit { Damage = damage, Attribution = HitAttribution, RagdollImpulse = push * attack.RagdollForce });
+        enemy.TakeDamage(new Hit { Damage = damage, Attribution = HitAttribution, RagdollImpulse = ragdollImpulse });
 
         if (!enemy.IsDead)
         {
-            ApplyAilment(enemy, damage, attack.Element);
+            ApplyAilment(enemy, damage, element, ailmentDuration);
         }
     }
 
     // Wind has none - its hits swirl.
-    private void ApplyAilment(Enemy enemy, DamagePacket damage, Tag element)
+    private void ApplyAilment(Enemy enemy, DamagePacket damage, Tag element, float duration)
     {
         switch (element)
         {
             case Tag.Fire:
-                enemy.ApplyDebuff(new BurnAilment(damage.FireDamage * BurnDamageFraction, AilmentDuration, HitAttribution));
+                // BurnDamageFraction is over AilmentDuration, so a longer burn deals more in total
+                // rather than the same amount more slowly.
+                float burn = damage.FireDamage * BurnDamageFraction * duration / AilmentDuration;
+                enemy.ApplyDebuff(new BurnAilment(burn, duration, HitAttribution));
                 break;
             case Tag.Cold:
-                enemy.ApplyDebuff(new ChillAilment(ChillPercent, AilmentDuration));
+                enemy.ApplyDebuff(new ChillAilment(ChillPercent, duration));
                 break;
             case Tag.Lightning:
-                enemy.ApplyDebuff(new ShockAilment(ShockPercent, AilmentDuration));
+                enemy.ApplyDebuff(new ShockAilment(ShockPercent, duration));
                 break;
             case Tag.Water:
-                enemy.ApplyDebuff(new DrenchedAilment(DrenchedCritChance, AilmentDuration));
+                enemy.ApplyDebuff(new DrenchedAilment(DrenchedCritChance, duration));
                 break;
         }
     }
