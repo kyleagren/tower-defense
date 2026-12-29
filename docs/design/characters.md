@@ -27,7 +27,7 @@ An ally can stand a downed player back up sooner than the wait.
 
 Characters are **fixed-kit, not gem-built**, keeping the "too much freedom collapses into one optimal build" problem contained to towers. The fighting roster collectively goes by **Sentinel** (used in code too, e.g. `CharacterId`).
 
-**Roster:** Soldier and Tank are implemented; the Elementalist is designed but not built (below). Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
+**Roster:** Soldier and Tank are implemented; the Elementalist is playable with its staff and element swap, the rest of its kit still to build (below). Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
 
 **Kit design principles.** Not every character needs the same four-slot template (CC + mobility + buff + panic button) — forcing that shape risks every character being the same abilities reflavored. A kit skipping CC isn't a gap that must be filled per-character; the roster compensates at a wider level. Four abilities isn't a hard requirement either; the goal was "more to do than Dungeon Defenders' two," not a fixed count. A good kit mixes genuinely new mechanics this game's systems make possible (reading and manipulating an enemy's Status) with recognizable genre tropes reskinned to fit. Kits are weighed against each other by how many decisions they ask for at once, not by slot count — two abilities sharing one slot still weigh as two.
 
@@ -116,20 +116,27 @@ A melee bruiser built as the deliberate opposite of Soldier: higher max health, 
   - **Ability mods:** Area grows both the 12m radius and each eruption. Damage scales the eruption, and through it the eruption's share of Immolation's base — not the consumed Burn's share, which came from someone else's gear. Duration stretches Immolation's 4s at the same tick size, so it pays off only at each 0.5s breakpoint (+12.5% per extra tick).
 - **The intended rotation:** taunt to gather (the blast sets Fire Status on everything it hits), swing and Vent to keep them lit, Immolate while they're packed. Immolate lands him at full armor either way. **Open:** Vent drains the same heat Immolate turns into damage, so venting before an Immolate trades damage for armor — whether that's an interesting choice or just a trap is unknown until it's played.
 
-## Elementalist (designed, not built)
+## Elementalist
 
 The Architect as a playable Sentinel. A **ranged caster** who deals the damage itself with elemental spells; reactions are a bonus on top, not its job. Detonate is reserved for it (above).
 
-**Its own code, never the Ritual spell pipeline** — the attacks may borrow the spells' looks, but not their machinery. How it's built is still open.
+**Its own code, never the Ritual spell pipeline** — the attacks may borrow the spells' looks, but not their machinery. Each element's basic attack is one `StaffAttack` resource holding its numbers and scenes, so an empowered version can be another of the same.
 
-- **Weapon: a staff** — a relatively slow fire rate and relatively high damage per shot. Its basic attack fires the active element's projectile, each with its own quirk:
-  - **Cold — Ice Spear:** pierces 1, so it hits 2.
-  - **Fire — Fireball:** a relatively small explosion.
-  - **Lightning — Lightning Bolt:** chains to 1 more enemy.
-  - **Wind — Wind Blade:** cuts through everything along its travel distance, up to 4 enemies.
-  - **Water — water disc:** a thrown spinning disc that bursts on hitting an enemy, drawn flat on one plane so it reads apart from Fireball. Its area is a little wider than Fireball's, its damage a little lower.
-  - **Each element applies its default ailment** — Burn, Chill, Shock, Drenched; Wind swirls.
-- **Ability 1 — element swap:** changes the active element, which sets the basic attack and the element of new traps. The other abilities don't follow it. **No cooldown.** Tap cycles to the next element, so a swap mid-fight never stops the aim; hold opens Overdrive's element ring (Soldier, Attunement) to pick one directly.
+**Built:** the staff and ability 1. **Not built yet:** abilities 2–4.
+
+- **Weapon: a staff (built)** — slow and heavy: 100 damage at Common, +30 per rarity, 1.25 shots a second. Its basic attack fires the active element's projectile toward the crosshair, each with its own quirk. Every number is a placeholder.
+  - **Cold — Ice Spear:** full damage, pierces 1, so it hits 2.
+  - **Fire — Fireball:** full damage in a 1.5m explosion.
+  - **Lightning — Lightning Bolt:** full damage, lands instantly and chains to 1 more enemy, picked at random within 5m.
+  - **Wind — Wind Blade:** 80% damage, cuts through up to 4 enemies over 20m. The others reach 30m.
+  - **Water — water disc:** a thrown spinning disc that bursts, a flat pinwheel so it reads apart from Fireball, tilted to show its face to the thrower — flying level, it would be seen edge-on as a line. 80% damage in a 2m burst.
+  - **Each element applies its default ailment**, for 3s — Burn (30% of the hit), Chill (30%), Shock (15%), Drenched (+10%); Wind swirls. Hits set Status as usual.
+  - **Fireball and the disc also burst on terrain**, but fizzle quietly at the end of their range. Only terrain stops a shot: walls Rituals raise let it through, like the Soldier's rifle.
+  - **No headshot bonus** — that stays the Soldier's. Ordinary crits apply, rolled per enemy.
+  - **Right-click is a light zoom**, milder than the Soldier's, to help lead a target with a shot that takes time to travel.
+  - **The staff's crystal glows in the active element's color** on every screen. A new body starts on Fire.
+  - **Over the network,** the shooter's machine decides every hit; the others fly their own copy of the shot, which deals nothing.
+- **Ability 1 — element swap (built):** changes the active element, which sets the basic attack and the element of new traps. The other abilities don't follow it. **No cooldown.** Tap cycles to the next element, so a swap mid-fight never stops the aim; hold opens Overdrive's element ring (Soldier, Attunement) to pick one directly, and pointing at nothing keeps the current one. Ability mods for this slot do nothing, since there's nothing to scale.
 - **Ability 2 — rune trap:** a large circle drawn on the ground in the active element. It waits until an enemy walks onto it, then goes off a second later across the whole circle with that element's effect. At most 2 at once; a weapon mod could allow a third or fourth.
   - **Drawn at the Elementalist's feet**, and **keeps the element it was drawn in** — so a Fire trap and a Cold trap can sit side by side, and swapping afterwards changes neither.
   - **Over the limit, the oldest vanishes**, like Scalding Zone's cap — the ability is never blocked.
@@ -151,7 +158,7 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
 
 **Every Sentinel builds.** There's no separate builder body: the player stays their Sentinel for the whole match. During Build, and anywhere in the hub, the build menu opens and the token buttons author tokens; in Combat the same token buttons deploy them ([rituals.md](rituals.md), Construction & deployment UI). One rule decides which: `LevelContext.IsBuildTime` (the hub, or Build) and `IsCombatTime`. Planning and PostGame are neither. `Builder`, a component on every Sentinel, owns opening the menu and starting placement.
 
-**The Architect becomes a playable Sentinel later** — the Elementalist (above) — so it can stay the main character without being needed every Build.
+**The Architect is a playable Sentinel** — the Elementalist (above) — so it can stay the main character without being needed every Build.
 
 The player can **repair** towers mid-match by funneling mana into them, but cannot **reposition** them once placed — tokens cover "I need a tower somewhere else, right now." During Build a placed Ritual's runes can be **edited** in place, and any Ritual can be **copied** into a new placement ([rituals.md](rituals.md), Editing and copying a placed Ritual).
 

@@ -26,9 +26,6 @@ public partial class SaveManager : Node
     private const int MaxDailyBackups = 30;
     private const float SaveDebounceSeconds = 1f;
 
-    // The Sentinels with a starter weapon. Each profile gets one per Sentinel, once.
-    private static readonly CharacterId[] _starterWeaponSentinels = { CharacterId.Soldier, CharacterId.Tank };
-
     public static SaveManager Instance { get; private set; }
     public PlayerSaveData Data { get; private set; }
 
@@ -465,11 +462,12 @@ public partial class SaveManager : Node
         }
     }
 
-    // Straight into the Sentinel's weapon slot when it's empty, otherwise into Inventory. With
+    // Each profile gets one starter weapon per playable Sentinel, once - straight into the
+    // Sentinel's weapon slot when it's empty, otherwise into Inventory. With
     // Inventory full too it isn't marked given, so the next load tries again.
     private static void EnsureStarterWeapons(PlayerSaveData data)
     {
-        foreach (CharacterId character in _starterWeaponSentinels)
+        foreach (CharacterId character in SentinelCatalog.Playable)
         {
             if (data.StarterWeaponsGiven.Contains(character))
             {

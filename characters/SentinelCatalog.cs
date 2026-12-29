@@ -8,8 +8,13 @@ public static class SentinelCatalog
     private static readonly Dictionary<CharacterId, string> _definitionPaths = new()
     {
         [CharacterId.Soldier] = "res://assets/sentinels/soldier_definition.tres",
-        [CharacterId.Tank] = "res://assets/sentinels/tank_definition.tres"
+        [CharacterId.Tank] = "res://assets/sentinels/tank_definition.tres",
+        [CharacterId.Elementalist] = "res://assets/sentinels/elementalist_definition.tres"
     };
+
+    // Every Sentinel that can be played, in the order menus list them.
+    public static IReadOnlyList<CharacterId> Playable { get; } =
+        new[] { CharacterId.Soldier, CharacterId.Tank, CharacterId.Elementalist };
 
     // Read every frame (regen reads MaxHealth), so each is loaded once and kept.
     private static readonly Dictionary<CharacterId, SentinelDefinition> _loaded = new();

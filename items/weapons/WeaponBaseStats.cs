@@ -7,9 +7,11 @@ public static class WeaponBaseStats
 {
     private static readonly Dictionary<Rarity, float> _gunDamage = BuildTable(25f, 10f);
     private static readonly Dictionary<Rarity, float> _swordDamage = BuildTable(50f, 15f);
+    private static readonly Dictionary<Rarity, float> _staffDamage = BuildTable(100f, 30f);
 
     public static float GetGunDamage(Rarity rarity) => _gunDamage.GetValueOrDefault(rarity, 0f);
     public static float GetSwordDamage(Rarity rarity) => _swordDamage.GetValueOrDefault(rarity, 0f);
+    public static float GetStaffDamage(Rarity rarity) => _staffDamage.GetValueOrDefault(rarity, 0f);
 
     private static Dictionary<Rarity, float> BuildTable(float commonValue, float perRarityTier)
     {

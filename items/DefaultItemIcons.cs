@@ -8,6 +8,7 @@ public static class DefaultItemIcons
     {
         [typeof(Gun)] = "res://assets/thumbnails/gun.png",
         [typeof(SwordAndShield)] = "res://assets/thumbnails/sword_shield.png",
+        [typeof(Staff)] = "res://assets/thumbnails/staff.png",
         [typeof(Helmet)] = "res://assets/thumbnails/helmet.png",
         [typeof(Chest)] = "res://assets/thumbnails/chestplate.png",
         [typeof(Legplates)] = "res://assets/thumbnails/legplates.png",

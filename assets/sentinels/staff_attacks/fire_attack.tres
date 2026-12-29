@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StaffAttack" format=3]
+
+[ext_resource type="Script" path="res://characters/elementalist/StaffAttack.cs" id="1_attack"]
+[ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/fireball_shot.tscn" id="2_shot"]
+[ext_resource type="PackedScene" path="res://visual_effects/explosion_visual.tscn" id="3_burst"]
+
+[resource]
+script = ExtResource("1_attack")
+Element = 5
+DamageMultiplier = 1.0
+Range = 30.0
+RagdollForce = 300.0
+ShotScene = ExtResource("2_shot")
+Speed = 25.0
+Width = 0.4
+Height = 0.4
+BurstRadius = 1.5
+BurstScene = ExtResource("3_burst")

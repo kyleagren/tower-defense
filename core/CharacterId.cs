@@ -4,5 +4,6 @@ public enum CharacterId
     Soldier = 2,
     Tank = 3,
     Assassin = 4,
-    Templar = 5
+    Templar = 5,
+    Elementalist = 6
 }

@@ -16,6 +16,7 @@ public static class NameGenerator
     {
         [typeof(Gun)] = new[] { "Barrel", "Cannon", "Repeater" },
         [typeof(SwordAndShield)] = new[] { "Edge", "Bulwark", "Guard" },
+        [typeof(Staff)] = new[] { "Branch", "Conduit", "Spire" },
         [typeof(Helmet)] = new[] { "Crown", "Visor", "Hood" },
         [typeof(Chest)] = new[] { "Chassis", "Cuirass", "Husk" },
         [typeof(Legplates)] = new[] { "Greaves", "Stride", "March" },

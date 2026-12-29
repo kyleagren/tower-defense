@@ -5,7 +5,7 @@ using System.Collections.Generic;
 // which take over the attack binding until they're fired or expire. Each shot pierces, splits its
 // damage across elements in the proportions the gauge was filled with, and applies the default
 // ailment of whichever element fed it most.
-public partial class OverdriveAbility : Ability
+public partial class OverdriveAbility : Ability, IElementPicker
 {
     // Shares this slot and owns the gauge. A node local to soldier.tscn, so a typed export is safe.
     [Export] public HarvestAbility Harvest { get; private set; }
@@ -50,6 +50,7 @@ public partial class OverdriveAbility : Ability
     // For a Soldier whose weapon allows picking, holding the slot on a full gauge opens the element
     // wheel instead; releasing it starts Overdrive as whatever the wheel points at.
     public bool IsPickingElement { get; private set; }
+    public Tag? CenterElement => Harvest.GaugeElement;
 
     // Set by the HUD's wheel. Null spends the gauge as harvested.
     public Tag? PointedElement { get; private set; }

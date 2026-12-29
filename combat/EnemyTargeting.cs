@@ -100,6 +100,13 @@ public static class EnemyTargeting
         return FindBest(DistanceSquared, range, DistanceSquared, exclude, null, alsoExclude, sightFrom);
     }
 
+    public static Enemy FindRandom(Vector3 fromPosition, float range, ISet<Enemy> exclude = null, Vector3? sightFrom = null)
+    {
+        float DistanceSquared(Enemy enemy) => fromPosition.DistanceSquaredTo(enemy.GlobalPosition);
+
+        return FindBest(DistanceSquared, range, _ => GD.Randf(), exclude, null, sightFrom: sightFrom);
+    }
+
     // An enemy within range of fromPosition, chosen by how close it is to point - a Resonant Ritual
     // reaching for whatever is nearest its source's target.
     public static Enemy FindNearestTo(Vector3 point, Vector3 fromPosition, float range, Vector3? sightFrom = null)

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://characters/elementalist/StaffShot.cs" id="1_shot"]
+[ext_resource type="Script" path="res://spells/visual_effects/CrescentBlade.cs" id="2_crescent"]
+[ext_resource type="Shader" path="res://spells/visual_effects/wind_blade.gdshader" id="3_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_windblade"]
+shader = ExtResource("3_shader")
+
+[node name="WindBladeShot" type="Node3D"]
+script = ExtResource("1_shot")
+
+[node name="Blade" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1.8, 0, 0.2, 0, 0, 0, 0, 0.2, 0, 0, 0)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_windblade")
+script = ExtResource("2_crescent")

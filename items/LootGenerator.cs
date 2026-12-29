@@ -29,9 +29,6 @@ public static class LootGenerator
         (EquipmentSlot.RuneTome, 10)
     };
 
-    private static readonly CharacterId[] _sentinels =
-        { CharacterId.Soldier, CharacterId.Tank, CharacterId.Assassin, CharacterId.Templar };
-
     // Common is far likelier than Legendary. Rarity.Unique is never rolled here, matching this
     // file's own rule elsewhere that uniques are hand-authored, not generated.
     private static readonly (Rarity Rarity, int Weight)[] _rarityWeights =
@@ -136,7 +133,7 @@ public static class LootGenerator
     }
 
     // Half the time a dropped weapon favors whichever Sentinel is currently played - immediately
-    // usable loot lands more often than a flat 1-in-4 chance would give, without ever guaranteeing it.
+    // usable loot lands more often than an even split would give, without ever guaranteeing it.
     private static CharacterId RollWeaponCharacter()
     {
         CharacterId current = PlayerProfiles.Local.SelectedCharacter;
@@ -146,7 +143,7 @@ public static class LootGenerator
             return current;
         }
 
-        CharacterId[] others = _sentinels.Where(id => id != current).ToArray();
+        CharacterId[] others = SentinelCatalog.Playable.Where(id => id != current).ToArray();
         return others[_random.Next(others.Length)];
     }
 
@@ -211,7 +208,7 @@ public static class LootGenerator
 
     private static Item CreateItemForSlot(EquipmentSlot slot, CharacterId equippableCharacter) => slot switch
     {
-        EquipmentSlot.Weapon => equippableCharacter == CharacterId.Tank ? new SwordAndShield() : new Gun(),
+        EquipmentSlot.Weapon => CreateWeapon(equippableCharacter),
         EquipmentSlot.Helmet => new Helmet(),
         EquipmentSlot.Chest => new Chest(),
         EquipmentSlot.Legplates => new Legplates(),
@@ -223,6 +220,13 @@ public static class LootGenerator
         EquipmentSlot.RightRing => new Ring(),
         EquipmentSlot.Relic => new Relic(),
         _ => throw new System.ArgumentOutOfRangeException(nameof(slot), slot, null)
+    };
+
+    private static Weapon CreateWeapon(CharacterId character) => character switch
+    {
+        CharacterId.Tank => new SwordAndShield(),
+        CharacterId.Elementalist => new Staff(),
+        _ => new Gun()
     };
 
     // Total mods: 3-6, at least 1 prefix and 1 suffix, neither exceeding GameRules' per-type max.

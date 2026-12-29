@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://characters/sentinel_body.tscn" id="1_base"]
+[ext_resource type="Script" path="res://characters/elementalist/Elementalist.cs" id="2_elementalist"]
+[ext_resource type="Script" path="res://characters/elementalist/abilities/ElementSwapAbility.cs" id="3_swap"]
+[ext_resource type="Script" path="res://characters/elementalist/abilities/ElementPickAbility.cs" id="4_pick"]
+[ext_resource type="Resource" path="res://assets/sentinels/staff_attacks/fire_attack.tres" id="5_fire"]
+[ext_resource type="Resource" path="res://assets/sentinels/staff_attacks/water_attack.tres" id="6_water"]
+[ext_resource type="Resource" path="res://assets/sentinels/staff_attacks/cold_attack.tres" id="7_cold"]
+[ext_resource type="Resource" path="res://assets/sentinels/staff_attacks/lightning_attack.tres" id="8_lightning"]
+[ext_resource type="Resource" path="res://assets/sentinels/staff_attacks/wind_attack.tres" id="9_wind"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_elementalist"]
+albedo_color = Color(0.32, 0.12, 0.45, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_elementalist"]
+material = SubResource("StandardMaterial3D_elementalist")
+radius = 0.4
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shaft"]
+albedo_color = Color(0.3, 0.19, 0.1, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shaft"]
+material = SubResource("StandardMaterial3D_shaft")
+top_radius = 0.03
+bottom_radius = 0.02
+height = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_crystal"]
+radius = 0.07
+height = 0.22
+radial_segments = 6
+rings = 1
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_elementalist"]
+properties/0/path = NodePath("Motion:SyncedTime")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+properties/1/path = NodePath("Motion:SyncedPosition")
+properties/1/spawn = false
+properties/1/replication_mode = 1
+properties/2/path = NodePath("SpringArm3D:rotation")
+properties/2/spawn = true
+properties/2/replication_mode = 1
+properties/3/path = NodePath("MeshInstance3D:rotation")
+properties/3/spawn = true
+properties/3/replication_mode = 1
+properties/4/path = NodePath(".:SyncedElement")
+properties/4/spawn = true
+properties/4/replication_mode = 2
+properties/5/path = NodePath("Motion:SyncedYaw")
+properties/5/spawn = false
+properties/5/replication_mode = 1
+properties/6/path = NodePath("Weapon:rotation")
+properties/6/spawn = true
+properties/6/replication_mode = 1
+
+[node name="Elementalist" node_paths=PackedStringArray("StaffTip", "Crystal", "Weapon", "AbilitySlots", "HoldAbilitySlots", "SpringArm", "Camera", "BodyMesh") instance=ExtResource("1_base")]
+script = ExtResource("2_elementalist")
+Attacks = [ExtResource("5_fire"), ExtResource("6_water"), ExtResource("7_cold"), ExtResource("8_lightning"), ExtResource("9_wind")]
+StaffTip = NodePath("Weapon/StaffTip")
+Crystal = NodePath("Weapon/Crystal")
+Weapon = NodePath("Weapon")
+AbilitySlots = [NodePath("ElementSwap")]
+HoldAbilitySlots = [NodePath("ElementPick")]
+SpringArm = NodePath("SpringArm3D")
+Camera = NodePath("SpringArm3D/Camera3D")
+BodyMesh = NodePath("MeshInstance3D")
+
+[node name="MeshInstance3D" parent="." index="1"]
+mesh = SubResource("CapsuleMesh_elementalist")
+
+[node name="Weapon" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0.5, 0.95, -0.35)
+
+[node name="Shaft" type="MeshInstance3D" parent="Weapon"]
+mesh = SubResource("CylinderMesh_shaft")
+
+[node name="Crystal" type="MeshInstance3D" parent="Weapon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
+mesh = SubResource("SphereMesh_crystal")
+
+[node name="StaffTip" type="Marker3D" parent="Weapon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
+
+[node name="ElementSwap" type="Node" parent="."]
+script = ExtResource("3_swap")
+
+[node name="ElementPick" type="Node" parent="."]
+script = ExtResource("4_pick")
+
+[node name="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_elementalist")

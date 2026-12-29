@@ -9,10 +9,6 @@ public partial class CharacterSelectPanel : Control
 {
     public static CharacterSelectPanel Instance { get; private set; }
 
-    // Kept in lockstep with SentinelSpawner.ScenePathFor - only characters with a real scene
-    // belong here.
-    private static readonly CharacterId[] _selectableCharacters = { CharacterId.Soldier, CharacterId.Tank };
-
     [Export] public Control ListContainer { get; private set; }
 
     private PlayerId _owner;
@@ -42,7 +38,7 @@ public partial class CharacterSelectPanel : Control
         CharacterId current = PlayerProfiles.Get(_owner).SelectedCharacter;
         Button first = null;
 
-        foreach (CharacterId character in _selectableCharacters)
+        foreach (CharacterId character in SentinelCatalog.Playable)
         {
             bool isCurrent = character == current;
 

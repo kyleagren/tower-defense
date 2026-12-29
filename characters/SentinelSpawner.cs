@@ -12,6 +12,7 @@ public partial class SentinelSpawner : Node
 
     [Export] public PackedScene SoldierScene { get; private set; }
     [Export] public PackedScene TankScene { get; private set; }
+    [Export] public PackedScene ElementalistScene { get; private set; }
 
     // Spawns into this node.
     [Export] public MultiplayerSpawner BodySpawner { get; private set; }
@@ -187,5 +188,10 @@ public partial class SentinelSpawner : Node
         }
     }
 
-    private PackedScene SceneFor(CharacterId character) => character == CharacterId.Tank ? TankScene : SoldierScene;
+    private PackedScene SceneFor(CharacterId character) => character switch
+    {
+        CharacterId.Tank => TankScene,
+        CharacterId.Elementalist => ElementalistScene,
+        _ => SoldierScene
+    };
 }

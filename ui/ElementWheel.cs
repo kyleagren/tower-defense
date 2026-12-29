@@ -2,11 +2,11 @@ using Godot;
 using System.Collections.Generic;
 using System.Linq;
 
-// Overdrive's element pick: a small ring centered on the screen while the local Soldier holds the
-// slot. Reports what it points at to the ability, which commits it on release. Pointing at nothing -
-// the center, in the gauge's own color - spends the gauge as harvested. Polled per frame, like
+// The element pick: a small ring centered on the screen while the local Sentinel holds a slot whose
+// ability picks an element. Reports what it points at to the ability, which commits it on release.
+// Pointing at nothing - the center - keeps the ability's own default. Polled per frame, like
 // CrosshairCue.
-public partial class OverdriveElementWheel : Control
+public partial class ElementWheel : Control
 {
     // The hole clears Health Link's arcs around the crosshair; CrosshairCue's timers sit just below
     // the ring.
@@ -18,7 +18,7 @@ public partial class OverdriveElementWheel : Control
     private const float CenterFadedAlpha = 0.2f;
 
     private RadialWheel _wheel;
-    private OverdriveAbility _picking;
+    private IElementPicker _picking;
 
     public override void _Ready()
     {
@@ -47,7 +47,7 @@ public partial class OverdriveElementWheel : Control
 
     public override void _Process(double delta)
     {
-        OverdriveAbility picking = FindPickingOverdrive();
+        IElementPicker picking = FindPicker();
 
         if (picking == _picking)
         {
@@ -79,11 +79,11 @@ public partial class OverdriveElementWheel : Control
             return;
         }
 
-        Color color = DamageTypeColors.Get(_picking.Harvest.GaugeElement);
+        Color color = DamageTypeColors.Get(_picking.CenterElement);
         DrawCircle(Size / 2f, CenterRadius, color with { A = _wheel.Highlighted < 0 ? CenterAlpha : CenterFadedAlpha });
     }
 
-    private static OverdriveAbility FindPickingOverdrive()
+    private static IElementPicker FindPicker()
     {
         Sentinel sentinel = Sentinel.Local;
 
@@ -94,9 +94,9 @@ public partial class OverdriveElementWheel : Control
 
         foreach (Ability ability in sentinel.AllAbilities)
         {
-            if (IsInstanceValid(ability) && ability is OverdriveAbility { IsPickingElement: true } overdrive)
+            if (IsInstanceValid(ability) && ability is IElementPicker { IsPickingElement: true } picker)
             {
-                return overdrive;
+                return picker;
             }
         }
 

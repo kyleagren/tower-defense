@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://characters/elementalist/StaffShot.cs" id="1_shot"]
+[ext_resource type="Script" path="res://spells/visual_effects/CrescentBlade.cs" id="2_crescent"]
+[ext_resource type="Shader" path="res://spells/visual_effects/wind_blade.gdshader" id="3_shader"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_disc"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.1, 0.35, 0.95, 0.45)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_disc"]
+top_radius = 0.4
+bottom_radius = 0.4
+height = 0.03
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rim"]
+shader = ExtResource("3_shader")
+shader_parameter/wind_color = Color(0.2, 0.55, 1, 0.8)
+
+[sub_resource type="TorusMesh" id="TorusMesh_rim"]
+inner_radius = 0.36
+outer_radius = 0.46
+rings = 32
+ring_segments = 10
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_arm"]
+render_priority = 1
+shader = ExtResource("3_shader")
+shader_parameter/wind_color = Color(0.6, 0.85, 1, 0.9)
+
+[sub_resource type="Gradient" id="Gradient_fade"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0.7, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_fade"]
+gradient = SubResource("Gradient_fade")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_spray"]
+emission_shape = 1
+emission_sphere_radius = 0.35
+direction = Vector3(0, 0.4, 1)
+spread = 35.0
+initial_velocity_min = 1.0
+initial_velocity_max = 3.0
+gravity = Vector3(0, -7, 0)
+scale_min = 0.5
+scale_max = 1.5
+color_ramp = SubResource("GradientTexture1D_fade")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_drop"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.55, 0.8, 1, 1)
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_drop"]
+material = SubResource("StandardMaterial3D_drop")
+size = Vector2(0.06, 0.06)
+
+[node name="WaterDiscShot" type="Node3D" node_paths=PackedStringArray("Spinner")]
+script = ExtResource("1_shot")
+Spinner = NodePath("Tilt/Spinner")
+
+[node name="Tilt" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9063078, -0.4226183, 0, 0.4226183, 0.9063078, 0, 0, 0)
+
+[node name="Spinner" type="Node3D" parent="Tilt"]
+
+[node name="Disc" type="MeshInstance3D" parent="Tilt/Spinner"]
+cast_shadow = 0
+material_override = SubResource("StandardMaterial3D_disc")
+mesh = SubResource("CylinderMesh_disc")
+
+[node name="Rim" type="MeshInstance3D" parent="Tilt/Spinner"]
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_rim")
+mesh = SubResource("TorusMesh_rim")
+
+[node name="ArmA" type="MeshInstance3D" parent="Tilt/Spinner"]
+transform = Transform3D(0, 0.42, 0, -0.08, 0, 0, 0, 0, 0.1, 0.22, 0, 0)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_arm")
+script = ExtResource("2_crescent")
+
+[node name="ArmB" type="MeshInstance3D" parent="Tilt/Spinner"]
+transform = Transform3D(0, -0.21, 0.0866, -0.08, 0, 0, 0, -0.3637, -0.05, -0.11, 0, -0.1905)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_arm")
+script = ExtResource("2_crescent")
+
+[node name="ArmC" type="MeshInstance3D" parent="Tilt/Spinner"]
+transform = Transform3D(0, -0.21, -0.0866, -0.08, 0, 0, 0, 0.3637, -0.05, -0.11, 0, 0.1905)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_arm")
+script = ExtResource("2_crescent")
+
+[node name="Spray" type="GPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 40
+lifetime = 0.35
+visibility_aabb = AABB(-3, -3, -3, 6, 6, 14)
+process_material = SubResource("ParticleProcessMaterial_spray")
+draw_pass_1 = SubResource("QuadMesh_drop")
