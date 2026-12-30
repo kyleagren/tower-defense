@@ -120,6 +120,18 @@ public partial class ItemDragController : CanvasLayer
         }
     }
 
+    // Clicking a sell zone with an item in hand sells it. Caught here because the zone's own controls
+    // would otherwise take the click - one of the vendor's rows would buy its item.
+    public override void _Input(InputEvent @event)
+    {
+        if (Held != null && !_isDragging
+            && @event is InputEventMouseButton mouseButton && mouseButton.Pressed && mouseButton.ButtonIndex == MouseButton.Left
+            && TryDropOnSellTarget(GetViewport().GetMousePosition()))
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     // While carrying an item on a controller, Circle stops meaning "close the panel": a tap puts
     // the item back, a hold drops it on the ground. _ShortcutInput runs after every _Input and
     // before any _UnhandledInput, so it claims the press after InputDevice has seen it but before

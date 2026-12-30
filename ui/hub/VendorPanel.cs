@@ -8,8 +8,8 @@ using System.Collections.Generic;
 // hub departure/return, deliberately: the hub scene fully reloads each visit, so regenerating falls
 // out for free. The crafting slot is the opposite case and does persist, since losing an item
 // parked there to a crash would be real loss. Buying and buying back both spend
-// gold for an item at its SaleValue; selling (drag onto this panel, or Ctrl+click while it's open)
-// pays that same value and moves the item into Buyback - no markup either direction.
+// gold for an item at its SaleValue; selling (drag or click a held item onto this panel, or Ctrl+click
+// one while it's open) pays that same value and moves the item into Buyback - no markup either direction.
 public partial class VendorPanel : Control, IHintSource
 {
     public static VendorPanel Instance { get; private set; }
