@@ -158,7 +158,7 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
     - **Water — a whirlpool**, the one bespoke version, as "more" was too dull: 4m for 4s on the ground where the disc lands. It deals 0.3× every 0.5s (2.4× in all) and drags enemies toward the middle while they walk, heavy ones less. Close to Soldier's Converge, but softer, damaging, and with no root.
   - **A miss isn't wasted:** the Fireball and the disc go off at the end of their range instead of fizzling.
   - **Ability mods for this slot, not the swap's, apply to the shot:** Damage the hit; Area the explosion, spear, blade, chain range or whirlpool; Duration the ailment and the whirlpool.
-  - **Visual:** the staff's crystal swells inside a pulsing glow of its element's color, on every screen, with a mark below the player's own crosshair.
+  - **Visual:** the staff's crystal flashes, then stays swollen inside a pulsing glow while sparks are drawn into it and a ring of light turns around the shaft just below — all in the active element's color, on every screen. Nothing at the crosshair.
   - **Over the network,** the shooter's machine deals the whirlpool's hits and the host does its dragging.
 - **Ability 4 — Detonate:** every enemy in a 180° cone in front of the Elementalist, at any range, that carries a Status explodes — a burst of that Status's element around it — and every Status it reaches is removed. The explosions set no Status, so they can't chain or re-mark anything.
   - **No sight check** — walls don't shield anything in the cone, like Immolate and Harvest.

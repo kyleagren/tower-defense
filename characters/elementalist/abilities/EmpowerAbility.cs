@@ -11,8 +11,6 @@ public partial class EmpowerAbility : Ability
     public override string Description => "Your next staff shot is a far stronger version of its element. Press again to cancel.";
 
     public override bool CanToggleOff => IsActive;
-    public override CrosshairShots? CrosshairShots => IsActive ? new CrosshairShots(CrosshairShotStyle.Row, 1, 1) : null;
-    public override Color CrosshairCueColor => DamageTypeColors.Get(Wielder.Element);
 
     private Elementalist Wielder => (Elementalist)Character;
 

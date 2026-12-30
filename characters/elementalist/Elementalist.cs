@@ -9,7 +9,7 @@ public partial class Elementalist : Sentinel
     [Export] public MeshInstance3D Crystal { get; private set; }
     [Export] public ElementSwapAbility Swap { get; private set; }
     [Export] public EmpowerAbility Empower { get; private set; }
-    [Export] public MeshInstance3D EmpoweredHalo { get; private set; }
+    [Export] public EmpoweredVisual EmpoweredVisual { get; private set; }
     [Export] public float EmpoweredCrystalScale { get; private set; } = 1.5f;
     [Export] public float CrystalGlowEnergy { get; private set; } = 2f;
     // How far the staff leans forward when looking level.
@@ -105,8 +105,8 @@ public partial class Elementalist : Sentinel
         _crystalMaterial.AlbedoColor = color;
         _crystalMaterial.Emission = color;
         Crystal.Scale = Vector3.One * (_isEmpowered ? EmpoweredCrystalScale : 1f);
-        EmpoweredHalo.Visible = _isEmpowered;
-        EmpoweredHalo.SetInstanceShaderParameter("glow_color", color);
+        EmpoweredVisual.SetColor(color);
+        EmpoweredVisual.SetShown(_isEmpowered);
     }
 
     public override void _PhysicsProcess(double delta)
