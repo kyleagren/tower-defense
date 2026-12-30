@@ -247,7 +247,7 @@ public partial class SpellEffects : Node
     {
         DelayedImpact copy = GD.Load<PackedScene>(scenePath).Instantiate<DelayedImpact>();
         _level.LevelRoot.AddChild(copy);
-        copy.InitializeCopy(point, from, radius, delay);
+        copy.Initialize(point, from, radius, delay);
     }
 
     // Host only, once the beam is in place.

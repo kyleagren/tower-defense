@@ -282,7 +282,7 @@ public static class AffixTable
         [StatId.SentinelArmor] = new Affix
         {
             Name = "Fortitude",
-            DescriptionTemplate = "+{0}% Armor",
+            DescriptionTemplate = "+{0}% [armor]",
             AffixType = AffixType.Prefix,
             Stat = StatId.SentinelArmor,
             AllowedSlots = ArmorSlots,
@@ -299,7 +299,7 @@ public static class AffixTable
         [StatId.SentinelShield] = new Affix
         {
             Name = "Aegis",
-            DescriptionTemplate = "+{0}% Shield",
+            DescriptionTemplate = "+{0}% [shield]",
             AffixType = AffixType.Prefix,
             Stat = StatId.SentinelShield,
             AllowedSlots = ArmorSlots,
@@ -316,7 +316,7 @@ public static class AffixTable
         [StatId.SentinelArmorAndShield] = new Affix
         {
             Name = "Vanguard",
-            DescriptionTemplate = "+{0}% Armor and Shield",
+            DescriptionTemplate = "+{0}% [armor] and [shield]",
             AffixType = AffixType.Prefix,
             Stat = StatId.SentinelArmorAndShield,
             AllowedSlots = ArmorSlots,
@@ -333,7 +333,7 @@ public static class AffixTable
         [StatId.SentinelTotalArmor] = new Affix
         {
             Name = "Bulwark",
-            DescriptionTemplate = "+{0}% Total Armor",
+            DescriptionTemplate = "+{0}% Total [armor]",
             AffixType = AffixType.Prefix,
             Stat = StatId.SentinelTotalArmor,
             AllowedSlots = AccessorySlots,
@@ -350,7 +350,7 @@ public static class AffixTable
         [StatId.SentinelTotalShield] = new Affix
         {
             Name = "Ward",
-            DescriptionTemplate = "+{0}% Total Shield",
+            DescriptionTemplate = "+{0}% Total [shield]",
             AffixType = AffixType.Prefix,
             Stat = StatId.SentinelTotalShield,
             AllowedSlots = AccessorySlots,
@@ -574,7 +574,8 @@ public static class AffixTable
         [StatId.OverdriveElementPick] = new Affix
         {
             Name = "Attunement",
-            DescriptionTemplate = "+{0}% Overdrive Damage, and Overdrive's element can be chosen",
+            DescriptionTemplate = "+{0}% {ability} Shot Damage, and you choose the shots' element",
+            AbilitySlot = 3,
             AffixType = AffixType.Prefix,
             Stat = StatId.OverdriveElementPick,
             AllowedSlots = WeaponSlots,

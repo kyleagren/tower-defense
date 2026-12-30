@@ -123,7 +123,7 @@ public partial class ItemGridView : Control
     private void BuildCell(Vector2I cell)
     {
         SlotHandle slot = GridSlot(_getGrid, cell, item => _getGrid().AnchorCenteredOn(item, cell), () => ReturnSlot(cell));
-        Button button = new Button { Position = CellPosition(cell), Size = FootprintSize(Vector2I.One) };
+        Button button = new GridCell { Position = CellPosition(cell), Size = FootprintSize(Vector2I.One), Gap = CellGap };
 
         button.Pressed += () => OnCellPressed(cell, slot, button);
         button.GuiInput += @event => ItemDragController.Instance.OnSlotGuiInput(slot, button, @event);

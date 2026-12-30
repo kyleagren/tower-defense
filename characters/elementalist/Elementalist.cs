@@ -52,6 +52,8 @@ public partial class Elementalist : Sentinel
 
     private const float GroundSearchRise = 0.1f;
     private const float GroundSearchDepth = 50f;
+    // Backs off whatever the crosshair is on, so aiming at a wall lands in front of it.
+    private const float ImpactBackoff = 0.1f;
 
     private StandardMaterial3D _crystalMaterial;
     private bool _isEmpowered;
@@ -153,6 +155,13 @@ public partial class Elementalist : Sentinel
         StaffAttack attack = AttackFor(Element, empowered);
         _fireCooldown = 1f / (AttackSpeed * attack.AttackSpeedMultiplier);
         ShotStats stats = empowered ? Empower.Spend(attack) : Swap.StatsFor(attack);
+
+        if (attack.ImpactScene != null)
+        {
+            CallDown(attack, stats);
+            return;
+        }
+
         Vector3 origin = ShotOrigin();
         Vector3 direction = AimDirection(origin, attack.Range);
 
@@ -185,9 +194,19 @@ public partial class Elementalist : Sentinel
     private Vector3 ShotOrigin() =>
         LineOfSight.IsClear(this, AimPoint, StaffTip.GlobalPosition) ? StaffTip.GlobalPosition : AimPoint;
 
-    // Toward whatever the crosshair is on. The ray starts level with the player, so something between
-    // them and the camera can't turn a shot backward.
+    // Toward whatever the crosshair is on.
     private Vector3 AimDirection(Vector3 origin, float range)
+    {
+        Vector3 forward = -Camera.GlobalTransform.Basis.Z;
+        Vector3 offset = CrosshairPoint(range) - origin;
+
+        // A point level with the crystal or behind it has no sensible line to it.
+        return offset.Dot(forward) > 0.5f ? offset.Normalized() : forward;
+    }
+
+    // What the crosshair is on, or the end of the range. The ray starts level with the player, so
+    // something between them and the camera can't turn a shot backward.
+    private Vector3 CrosshairPoint(float range)
     {
         Vector3 forward = -Camera.GlobalTransform.Basis.Z;
         Vector3 from = Camera.GlobalPosition + forward * SpringArm.GetHitLength();
@@ -195,10 +214,31 @@ public partial class Elementalist : Sentinel
 
         PhysicsRayQueryParameters3D query = PhysicsRayQueryParameters3D.Create(from, end, PhysicsLayers.Enemies | PhysicsLayers.World);
         Godot.Collections.Dictionary result = GetWorld3D().DirectSpaceState.IntersectRay(query);
-        Vector3 offset = (result.Count > 0 ? (Vector3)result["position"] : end) - origin;
+        return result.Count > 0 ? (Vector3)result["position"] : end;
+    }
 
-        // A point level with the crystal or behind it has no sensible line to it.
-        return offset.Dot(forward) > 0.5f ? offset.Normalized() : forward;
+    private void CallDown(StaffAttack attack, ShotStats stats)
+    {
+        Vector3 aimed = CrosshairPoint(attack.Range) + Camera.GlobalTransform.Basis.Z * ImpactBackoff;
+        Vector3 point = GeometryUtils.GroundBelow(this, aimed, GroundSearchDepth);
+        float radius = attack.BurstRadius * stats.AreaScale;
+
+        DropImpact(attack, point, GlobalPosition, radius, (enemy, push) => StrikeWithShot(enemy, attack, stats, push));
+        Rpc(MethodName.ReceiveImpact, (int)attack.Element, point, GlobalPosition, radius);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveImpact(int element, Vector3 point, Vector3 from, float radius)
+    {
+        DropImpact(AttackFor((Tag)element, empowered: true), point, from, radius, null);
+    }
+
+    private static void DropImpact(StaffAttack attack, Vector3 point, Vector3 from, float radius,
+        System.Action<Enemy, Vector3> onHit)
+    {
+        DelayedImpact impact = attack.ImpactScene.Instantiate<DelayedImpact>();
+        LevelContext.Current.LevelRoot.AddChild(impact);
+        impact.Initialize(point, from, radius, attack.ImpactDelay, onHit);
     }
 
     private static void LaunchShot(StaffAttack attack, Vector3 origin, Vector3 direction, float areaScale,

@@ -30,8 +30,8 @@ public partial class OverdriveAbility : Ability, IElementPicker
     [Export] public float DrenchedCritChance { get; private set; } = 0.1f;
     [Export] public float DrenchedDuration { get; private set; } = 3f;
 
-    public override string DisplayName => "Overdrive";
-    public override string Description => "Spend a full Harvest gauge on piercing elemental shots.";
+    public override string DisplayName => "Overcharge";
+    public override string Description => "Spend a full gauge on piercing elemental shots.";
 
     public override bool CapturesAttackInput => IsActive;
     public override bool CanCancelCapture => false;

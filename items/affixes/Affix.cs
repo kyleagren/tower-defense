@@ -13,17 +13,26 @@ public class Affix
     public bool IsFlatValue;
     public AffixGroup Group = AffixGroup.None;
 
-    // The ability slot a per-slot mod belongs to, or -1. Its template carries an {ability} token for
-    // that slot's name.
+    // The ability slot this mod's text names through its {ability} token, or -1.
     public int AbilitySlot = -1;
 
-    // The template with {ability} filled in from the player's selected Sentinel's abilities in that
-    // slot, so the same item reads "Converge / Repel Duration" on a Soldier and names Tank's slot on
-    // a Tank - whether or not that Sentinel is in the level right now.
-    public string ResolvedTemplate => AbilitySlot < 0
-        ? DescriptionTemplate
-        : DescriptionTemplate.Replace("{ability}",
-            SentinelCatalog.SlotName(PlayerProfiles.Local.SelectedCharacter, AbilitySlot) ?? $"Ability {AbilitySlot + 1}");
+    public string ResolvedTemplate => ResolveTemplate(linked: false);
+
+    // The template with its glossary terms filled in. A mod for one Sentinel names that Sentinel's
+    // ability; any other names the selected Sentinel's, so the same item reads "Singularity Duration"
+    // on a Soldier and names Tank's slot on a Tank. Linked is for BBCode text.
+    public string ResolveTemplate(bool linked)
+    {
+        CharacterId character = RestrictedCharacter == CharacterId.AnySentinel
+            ? PlayerProfiles.Local.SelectedCharacter
+            : RestrictedCharacter;
+
+        string text = AbilitySlot < 0
+            ? DescriptionTemplate
+            : DescriptionTemplate.Replace("{ability}", Glossary.AbilityTerm(character, AbilitySlot));
+
+        return Glossary.Format(text, linked);
+    }
 
     public bool ConflictsWith(Affix other) => other.Stat == Stat || (Group != AffixGroup.None && other.Group == Group);
 

@@ -30,16 +30,41 @@ public static class SentinelCatalog
         return definition;
     }
 
-    // Slot names come from a Sentinel's ability nodes, so each Sentinel records its own when it's
-    // ready. Lets item text name the right abilities for a Sentinel that isn't in the level.
-    private static readonly Dictionary<CharacterId, string[]> _slotNames = new();
-
-    public static void RecordSlotNames(CharacterId character, string[] names)
+    private static readonly Dictionary<CharacterId, string> _scenePaths = new()
     {
-        _slotNames[character] = names;
+        [CharacterId.Soldier] = "res://characters/soldier/soldier.tscn",
+        [CharacterId.Tank] = "res://characters/tank/tank.tscn",
+        [CharacterId.Elementalist] = "res://characters/elementalist/elementalist.tscn"
+    };
+
+    private static readonly Dictionary<CharacterId, GlossaryEntry[]> _slotAbilities = new();
+
+    // What a Sentinel's ability in a slot is called and does, whether or not one is in the level.
+    public static GlossaryEntry SlotAbility(CharacterId character, int slot)
+    {
+        if (!_slotAbilities.TryGetValue(character, out GlossaryEntry[] abilities))
+        {
+            abilities = ReadSlotAbilities(character);
+            _slotAbilities[character] = abilities;
+        }
+
+        return abilities[slot];
     }
 
-    // Null until a Sentinel of that kind has existed this session.
-    public static string SlotName(CharacterId character, int slot) =>
-        _slotNames.TryGetValue(character, out string[] names) && slot < names.Length ? names[slot] : null;
+    // Only the ability nodes know, so this makes a Sentinel to ask. It never enters the tree, so none
+    // of it runs.
+    private static GlossaryEntry[] ReadSlotAbilities(CharacterId character)
+    {
+        Sentinel sentinel = GD.Load<PackedScene>(_scenePaths[character]).Instantiate<Sentinel>();
+        GlossaryEntry[] abilities = new GlossaryEntry[sentinel.AbilitySlots.Count];
+
+        for (int slot = 0; slot < abilities.Length; slot++)
+        {
+            Ability ability = sentinel.AbilitySlots[slot];
+            abilities[slot] = new GlossaryEntry(ability.DisplayName, ability.Description);
+        }
+
+        sentinel.Free();
+        return abilities;
+    }
 }

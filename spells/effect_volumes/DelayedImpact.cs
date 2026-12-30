@@ -1,8 +1,9 @@
 using Godot;
+using System;
 
-// A marked spot that takes one blast after a delay - what falls onto it is the countdown. Damage lands
-// on whatever is inside the radius at that moment. Copies on other machines run the same countdown and
-// visuals, but never deal damage.
+// A marked spot that takes one blast after a delay - what falls onto it is the countdown. It hits
+// whatever is inside the radius at that moment. Copies on other machines run the same countdown and
+// visuals, but never hit anything.
 public partial class DelayedImpact : Node3D
 {
     // A flat disc of radius 1, scaled to the blast. Its shader draws the blast's edge from the start and
@@ -14,10 +15,10 @@ public partial class DelayedImpact : Node3D
     [Export] public Node3D Rock { get; private set; }
     [Export] public OmniLight3D Glow { get; private set; }
     // Emitting in world space, so what they leave behind stays where it was left.
-    [Export] public GpuParticles3D[] Trails { get; private set; } = System.Array.Empty<GpuParticles3D>();
+    [Export] public GpuParticles3D[] Trails { get; private set; } = Array.Empty<GpuParticles3D>();
     [Export] public PackedScene LandingScene { get; private set; }
     [Export] public float FallHeight { get; private set; } = 20f;
-    // Degrees off vertical. The body comes in over the Ritual that cast it, heading away from it.
+    // Degrees off vertical. The body comes in over whatever cast it, heading away from it.
     [Export] public float EntryAngle { get; private set; } = 35f;
     // Radians per second, rolling the way it travels.
     [Export] public float TumbleSpeed { get; private set; } = 3f;
@@ -37,27 +38,13 @@ public partial class DelayedImpact : Node3D
     private Vector3 _startPosition;
     private Vector3 _restPosition;
     private Vector3 _tumbleAxis;
-    private DamagePacket _damage;
-    private float _ragdollForce;
-    private SpellHit _spellHit;
-    private bool _isCopy;
+    // Null on copies.
+    private Action<Enemy, Vector3> _onHit;
 
-    public void Initialize(Vector3 point, Vector3 from, float radius, float delay, DamagePacket damage, float ragdollForce, SpellHit spellHit)
+    // onHit gets each enemy caught and the direction it's thrown.
+    public void Initialize(Vector3 point, Vector3 from, float radius, float delay, Action<Enemy, Vector3> onHit = null)
     {
-        Place(point, from, radius, delay);
-        _damage = damage;
-        _ragdollForce = ragdollForce;
-        _spellHit = spellHit;
-    }
-
-    public void InitializeCopy(Vector3 point, Vector3 from, float radius, float delay)
-    {
-        _isCopy = true;
-        Place(point, from, radius, delay);
-    }
-
-    private void Place(Vector3 point, Vector3 from, float radius, float delay)
-    {
+        _onHit = onHit;
         GlobalPosition = point;
         _radius = radius;
         _delay = delay;
@@ -116,14 +103,13 @@ public partial class DelayedImpact : Node3D
             (landing as IImpactVisual)?.Show(GlobalPosition, _radius);
         }
 
-        if (!_isCopy)
+        if (_onHit != null)
         {
             foreach (Enemy enemy in EnemyTargeting.FindAllWithinFlat(GlobalPosition, _radius, enemy => !enemy.IsDead))
             {
                 Vector3 outward = enemy.GlobalPosition - GlobalPosition;
                 outward.Y = 0f;
-                Vector3 impulse = (outward.Normalized() + Vector3.Up * RagdollLift).Normalized() * _ragdollForce;
-                enemy.TakeDamage(_spellHit.CreateHit(_damage, impulse));
+                _onHit(enemy, (outward.Normalized() + Vector3.Up * RagdollLift).Normalized());
             }
         }
 

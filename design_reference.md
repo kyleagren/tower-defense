@@ -46,8 +46,8 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Ability names in tooltips** ([items.md](docs/design/items.md), Ability names in tooltips): underlined on items, with a description when pointed at while Alt pins the tooltip.
-2. **Glossary, far off** ([items.md](docs/design/items.md), Glossary): one place that explains every ability.
+1. **More glossary terms** ([items.md](docs/design/items.md), Glossary terms): Statuses, ailments and reactions, and terms in the build menu's descriptions.
+2. **Glossary screen, far off** ([items.md](docs/design/items.md), Glossary screen): one place to look up every term.
 
 ## Backlog
 

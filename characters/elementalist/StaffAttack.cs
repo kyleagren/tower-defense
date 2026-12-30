@@ -16,7 +16,7 @@ public partial class StaffAttack : Resource
     // The shot Empower makes of this one. Null on an empowered attack.
     [Export] public StaffAttack Empowered { get; private set; }
 
-    // Null for an attack that lands instantly.
+    // Null for an attack that lands instantly or drops an impact.
     [Export] public PackedScene ShotScene { get; private set; }
     [Export] public float Speed { get; private set; } = 30f;
     // The size of what the shot sweeps through, across its flight.
@@ -36,6 +36,11 @@ public partial class StaffAttack : Resource
     // Opened where the shot bursts, at its BurstRadius, in place of the burst's own hit.
     [Export] public PackedScene WhirlpoolScene { get; private set; }
     [Export] public float WhirlpoolDuration { get; private set; }
+
+    // Dropped from the sky onto the crosshair instead of firing a shot, blasting BurstRadius.
+    [Export] public PackedScene ImpactScene { get; private set; }
+    // From firing to landing.
+    [Export] public float ImpactDelay { get; private set; } = 0.5f;
 
     // For an instant attack: how it's drawn, and how far it jumps between enemies.
     [Export] public PackedScene ArcScene { get; private set; }

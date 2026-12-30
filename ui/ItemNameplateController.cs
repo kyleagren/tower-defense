@@ -19,6 +19,9 @@ public partial class ItemNameplateController : CanvasLayer
     [Export] public float ExpandedPanelScale = 2f;
     [Export] public float ExpandedPanelMargin = 24f;
 
+    // Before ExpandedPanelScale enlarges it.
+    private const int ExpandedPanelTextSize = 16;
+
     public static ItemNameplateController Instance { get; private set; }
 
     private static readonly StyleBoxFlat _backgroundStyle = new StyleBoxFlat
@@ -45,7 +48,7 @@ public partial class ItemNameplateController : CanvasLayer
 
     public override void _Ready()
     {
-        _expandedPanel = new TooltipPanelView(this, (_, _) => { });
+        _expandedPanel = new TooltipPanelView(this, ExpandedPanelTextSize);
         _expandedPanel.Root.Scale = new Vector2(ExpandedPanelScale, ExpandedPanelScale);
 
         _pickupHintLabel = new Label

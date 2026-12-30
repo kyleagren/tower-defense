@@ -229,14 +229,6 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
             GetHoldAbility(slot)?.AssignSlot(slot);
         }
 
-        string[] slotNames = new string[AbilitySlots.Count];
-
-        for (int slot = 0; slot < slotNames.Length; slot++)
-        {
-            slotNames[slot] = SlotDisplayName(slot);
-        }
-
-        SentinelCatalog.RecordSlotNames(Id, slotNames);
         _currentHealth = MaxHealth;
         _currentShield = MaxShield;
         Level.Sentinels[OwnerId] = this;
@@ -437,19 +429,12 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
 
     private Ability GetHoldAbility(int slot) => slot < HoldAbilitySlots.Count ? HoldAbilitySlots[slot] : null;
 
-    // "Converge / Repel" for a paired slot, one name if its two abilities share it or it has only one,
-    // null for an empty slot.
+    // A slot's tap and hold are two uses of one ability, so the tap's name and description speak for
+    // both. Null for an empty slot.
     public string SlotDisplayName(int slot)
     {
-        Ability tap = slot < AbilitySlots.Count ? AbilitySlots[slot] : null;
-        if (tap == null || !IsInstanceValid(tap))
-        {
-            return null;
-        }
-
-        Ability hold = GetHoldAbility(slot);
-        bool hasOwnHoldName = hold != null && IsInstanceValid(hold) && hold.DisplayName != tap.DisplayName;
-        return hasOwnHoldName ? $"{tap.DisplayName} / {hold.DisplayName}" : tap.DisplayName;
+        Ability ability = slot < AbilitySlots.Count ? AbilitySlots[slot] : null;
+        return ability != null && IsInstanceValid(ability) ? ability.DisplayName : null;
     }
 
     // Rolls along the movement input, or straight ahead with none. Grounded only.

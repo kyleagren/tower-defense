@@ -21,8 +21,8 @@ public partial class HarvestAbility : Ability
     // Charge is built from floats, so a gauge that should be full can land a hair under.
     private const float FullChargeTolerance = 0.001f;
 
-    public override string DisplayName => "Harvest";
-    public override string Description => "Strips elemental Status off nearby enemies for Shield and Overdrive charge.";
+    public override string DisplayName => "Overcharge";
+    public override string Description => "Strips elemental Status off nearby enemies for Shield and charge. Hold with a full gauge to spend it on piercing elemental shots.";
 
     public override float? GaugeFraction => State.HarvestCharge;
     public override Tag? GaugeElement => DominantChargeElement();

@@ -261,7 +261,7 @@ public partial class CraftingPanel : Control, IHintSource
         for (int i = 0; i < bars.Length; i++)
         {
             // Free() immediately, not QueueFree() - a deferred free would let old and new rows briefly
-            // coexist. Same reasoning as ItemTooltip.BuildAdvancedBody.
+            // coexist.
             foreach (Node child in bars[i].GetChildren())
             {
                 child.Free();

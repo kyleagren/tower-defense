@@ -18,7 +18,7 @@
 
 **A shared definition plus a small per-item roll.** `Affix` is the hand-authored definition — name, description template, `AffixType` (Prefix/Suffix/Unique), the `StatId` it affects, allowed slots, character restriction, and a 5-tier value table. **Tier 1 is weakest, 5 strongest — deliberately the reverse of PoE's convention**, so adding a stronger tier later is just a new highest number instead of renumbering everything. These live hardcoded in `AffixTable` keyed by `StatId`, since there are only a few dozen and nothing but hand-edits touches them. `RolledAffix` is the small `Resource` an item actually carries: just the `StatId`, rolled tier and rolled value, looking everything else up through `Affix`. 42 affixes are authored across the Ritual, Sentinel, ability and Weapon pools — 16 of them the per-slot ability mods, built in a loop rather than written out.
 
-`AffixType.Unique` and `Rarity.Unique` are orthogonal — the first describes whether one mod is fixed and non-craftable, the second describes the item as a whole. `Affix.AllowedSlots` restricts where a mod can roll or be crafted, kept on the affix because the crafting table needs to answer "which mods are valid for this item" live. `Affix.RestrictedCharacter` is the character half of the same question, for character-signature weapon mods — Soldier's Attunement ([characters.md](characters.md), Harvest / Overdrive) is the first. Note this is _not_ what produces a "Tank Only" line on a dropped weapon; that's `Item.EquippableCharacter`, a whole-item scope, and both are needed.
+`AffixType.Unique` and `Rarity.Unique` are orthogonal — the first describes whether one mod is fixed and non-craftable, the second describes the item as a whole. `Affix.AllowedSlots` restricts where a mod can roll or be crafted, kept on the affix because the crafting table needs to answer "which mods are valid for this item" live. `Affix.RestrictedCharacter` is the character half of the same question, for character-signature weapon mods — Soldier's Attunement ([characters.md](characters.md), Soldier's Overcharge) is the first. Note this is _not_ what produces a "Tank Only" line on a dropped weapon; that's `Item.EquippableCharacter`, a whole-item scope, and both are needed.
 
 **Loot generation.** `LootGenerator` rolls 3–6 affixes (at least 1 prefix, at least 1 suffix, neither exceeding 3) from a flat weighted pool of every eligible (affix, tier) pair at once — mirroring how PoE actually rolls, one weighted draw across every tier of every mod together rather than picking a mod then its tier. Once an affix is drawn, all its tiers leave the pool, along with anything in the same `AffixGroup`: an item gets at most one element-specific Ritual damage mod, while generic Ritual damage sits outside that group and can appear alongside it. Crafting's "add a mod" follows the same exclusion. `Rarity` gates which tiers are reachable (`Common` = T1 only through `Legendary` = all five), each step keeping weaker tiers available; `AffixTierRange.Weight` controls likelihood within that. `Rarity.Unique` is never generated — uniques are meant to be hand-authored with their own signature mod.
 
@@ -49,17 +49,17 @@ Ritual-side stats take an ownership-aware path, since they layer alongside per-i
 
 Four kinds, mirroring what Rituals get: **Cooldown Recovery, Area of Effect, Duration and Damage.** Each comes as a **generic** mod (every ability, up to 20% — 32% for damage) and a **per-slot** mod (one slot's abilities, up to 30% — 45% for damage), and the two add together. All armor-only. Damage and Area are prefixes, Cooldown and Duration suffixes. The generic Cooldown one is the pre-existing `SentinelCooldownRecoveryRate`.
 
-- **Per slot, not per ability**, so one item works for every Sentinel: the 16 per-slot stats are `Ability1Area` … `Ability4Damage`, looked up through `AbilityStats` rather than by enum arithmetic. Their text carries an `{ability}` token filled in from the selected Sentinel's slot names (`Affix.ResolvedTemplate`), so the same item reads "+15% Converge / Repel Duration" on a Soldier and names Tank's slot on a Tank. The names exist only on a Sentinel's ability nodes, so each Sentinel records them in `SentinelCatalog` when it spawns, which keeps them available for a Sentinel that isn't in the level; before any Sentinel of that kind has existed it falls back to "Ability 1". The Character Sheet uses the same resolved text. A paired slot's two abilities both get its mods.
+- **Per slot, not per ability**, so one item works for every Sentinel: the 16 per-slot stats are `Ability1Area` … `Ability4Damage`, looked up through `AbilityStats` rather than by enum arithmetic. Their text carries an `{ability}` token filled in with the selected Sentinel's ability in that slot (`Affix.ResolveTemplate`), so the same item reads "+15% Singularity Duration" on a Soldier and names Tank's slot on a Tank. A mod for one Sentinel, like Attunement, always names that Sentinel's. Names and descriptions exist only on a Sentinel's ability nodes, so `SentinelCatalog` reads them from its scene the first time they're needed, whether or not one is in the level. The Character Sheet uses the same resolved text. A paired slot's two abilities both get its mods.
 - **Per-slot mods are weighted at 500 per tier** instead of 1000, so each kind summed across its four slots turns up about twice as often as one ordinary armor mod rather than flooding the pool.
 - **What each ability does with them is its own call**, and not every stat helps every ability — deliberately, so a Sentinel indifferent to one stat has room for another. Soldier:
 
   | Ability          | Area of Effect         | Duration       | Damage                                                                                                                                                                |
   | ---------------- | ---------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Converge / Repel | field radius           | field lifetime | —                                                                                                                                                                     |
+  | Singularity      | field radius           | field lifetime | —                                                                                                                                                                     |
   | Visor            | —                      | duration       | the weak-point bonus (1.3× → 1 + 0.3 × (1 + bonus)) — scaling only the bonus part, since scaling the whole multiplier would compound far too hard with headshot crits |
   | Health Link      | spike range            | link duration  | spike damage                                                                                                                                                          |
-  | Harvest          | radius                 | —              | —                                                                                                                                                                     |
-  | Overdrive        | +1 pierce per full 33% | expiry         | shot damage                                                                                                                                                           |
+  | Overcharge, tap  | radius                 | —              | —                                                                                                                                                                     |
+  | Overcharge, hold | +1 pierce per full 33% | expiry         | shot damage                                                                                                                                                           |
 
   Cooldown Recovery applies to every ability. Area multiplies a radius directly, matching how the Expand rune treats area. An ability with no area of its own gets something else from it (Health Link's reach, Overdrive's pierce) rather than nothing.
 
@@ -120,23 +120,35 @@ A shared `ItemTooltip` autoload replaces Godot's built-in `Control.TooltipText` 
 
 It's **event-driven, not polled**: `Register(control, getItem)` wires the control's real hover and focus signals — focus is what a controller moves — subscribes to `ItemDragController.Changed` to catch a slot's contents changing while the mouse never left, and treats the advanced-view modifier as a discrete input event. Only the panel's on-screen position tracks per frame, since that's a genuinely continuous quantity.
 
-- **Hold `advanced_tooltip` (Alt / R3)** for a PoE2-style layout: each mod is an `AffixRowView` row with a right-aligned tier badge, grouped under Prefix/Suffix headers. Rows are single-line — wrapping created a circular width↔height loop with the auto-sizing parent. Hovering a tier badge opens a nested popup with the mod's full name and its `AffixTag[]`.
+- **Hold `advanced_tooltip` (Alt / R3)** for the details, PoE2-style: the Prefix/Suffix headers, each mod's range, a right-aligned tier badge and the pin. The tooltip is always laid out with room for them, so holding Alt never changes its size or moves the text. Each mod is an `AffixRowView` row. Rows are single-line — wrapping created a circular width↔height loop with the auto-sizing parent. Hovering a tier badge opens a nested popup with the mod's full name and its `AffixTag[]`.
 - **Hold `compare_item` (Shift / L3)** to show the equipped item(s) in the same slot alongside, up to 2 panels — 2 rather than 1 specifically for `Ring`'s dual slots, via `EquippedLoadout.GetEquipped(slot)` yielding both rings when asked for either. It's off Ctrl because Ctrl is the dodge roll, and comparing a ground item mid-level would roll the player.
-- **Position anchors to the hovered control, not the mouse** — recomputed while hovered, then frozen once the mouse leaves. This is what lets the mouse catch the tooltip and move into it while a modifier holds it open, instead of the tooltip fleeing the cursor. It flips right when there isn't room on the left, checked against the combined extent of the main panel plus the widest visible comparison panel.
+- **While Alt or Shift is held, moving the mouse never closes the tooltip.** Only hovering another item replaces it; picking an item up hides it.
+- **Position anchors to the control whose item is showing, not the mouse.** This is what lets the mouse catch the tooltip and move into it while a modifier holds it open, instead of the tooltip fleeing the cursor. While held open it also blocks the slots behind it and in the gap beside it. It flips right when there isn't room on the left, checked against the combined extent of the main panel plus the widest visible comparison panel. With no room on either side it takes the roomier one and covers the item rather than leaving the screen.
 - For `Armor`, resolved Armor/Shield values show under the item name in a distinct blue so they read as a different kind of information.
 - **Escape (or Circle) closes every open panel at once**, via `UiPanelStack.CloseAll()` — Godot stops delivering an input event once a handler marks it handled, so only the topmost panel used to see it. `BuildMenu` is the deliberate exception: it steps backward through its own wizard screens one at a time when it's the top panel, and is only swept away in full when something else is above it.
 
-### Ability names in tooltips (not built)
+### Pinning
 
-An ability's name on an item is underlined, and pointing at it explains the ability, as PoE 2 does with its keywords.
+An item's tooltip in the Alt view, and every term's popup, has a pin in its top right corner that keeps it open without Alt.
 
-- **Holding Alt pins the tooltip**, which already works, so the mouse can move onto the name. A small popup then gives the ability's name and description, beside the tooltip as a tier badge's does.
-- **A mod still belongs to a slot, not an ability.** The popup explains whatever the selected Sentinel has in that slot; a slot with a tap and a hold ability explains both.
-- **Descriptions need keeping where the names are**, in `SentinelCatalog`, so they're there for a Sentinel that isn't in the level.
-- **Open:** how a controller reaches the names, the same gap the tier badge's popup has; and whether other terms, such as Chill or Status, get the same treatment.
+- **Alt holds open the newest thing that isn't pinned:** the item's tooltip, or, for a term in something pinned, that term's popup. That's what lets the mouse travel to its pin.
+- **Any number can be pinned.** The pin becomes an X, which closes that one; clicking outside them all, or closing the last panel, closes everything.
+- **Pinning while comparing** pins the equipped items' tooltips too, each with its own pin.
+- **Hovering other items still works**, and their tooltips draw over the pinned ones. An item that's already pinned doesn't open a second tooltip.
 
-### Glossary (not built, far off)
+### Glossary terms
 
-One place to look up what every ability does, and possibly the reactions, ailments and runes too. It should use the same descriptions as the tooltips. **Open:** where it's opened from — the hub, the pause menu or both.
+Game terms on an item are underlined, and pointing at one while the tooltip is held open or pinned explains it, as PoE 2 does with its keywords. The terms so far are every ability, Armor and Shield.
+
+- **One description per term, used in full everywhere** (`Glossary`), so a popup and a future glossary screen can't disagree. An ability's is its own `Description`; every other term has an entry in `Glossary`. Numbers in an entry come from the game's own values, never typed in.
+- **Text names a term by its id in square brackets:** `[armor]` shows the term's own name, `[armor|Armored]` shows "Armored". An id without an entry is an error.
+- **A term's popup closes once the mouse is on neither the term nor the popup**, unless it's pinned or held open with Alt (Pinning, above).
+- **Popups nest.** An entry can name other terms, in circles too. They're underlined from the start as a hint, but only open once the popup they're in is pinned. Pinning a term again replaces its earlier popup.
+- **Not underlined where there's no mouse to point with**, on a ground item's tooltip, or on the crafting table's bars.
+- **Not built:** entries for Statuses, ailments, reactions and stats; terms in the build menu's spell and rune descriptions; and a way for a controller to reach the terms, the same gap the tier badge's popup has.
+
+### Glossary screen (not built, far off)
+
+One place to look up every term, listing `Glossary`'s entries, where clicking a term in one goes to its own. **Open:** where it's opened from — the hub, the pause menu or both.
 
 **Explicitly decided against:** a player damage-resistance/type system. It would require giving enemies damage types, which isn't needed unless itemization proves it is.

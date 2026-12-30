@@ -8,8 +8,8 @@ public partial class ConvergeAbility : PlacedFieldAbility
     // heavier enemies come in slower.
     [Export] public float PullStiffness { get; private set; } = 720f;
 
-    public override string DisplayName => "Converge";
-    public override string Description => "A field at the crosshair drags enemies in and holds them there.";
+    public override string DisplayName => "Singularity";
+    public override string Description => "A field at the crosshair drags enemies in and pins them there. Hold to throw them out in pulses instead.";
 
     protected override void ConfigureField(EffectVolume field)
     {

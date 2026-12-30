@@ -19,7 +19,13 @@ public class ImpactCastEffect : CastEffect
 
         DelayedImpact impact = data.Scene.Instantiate<DelayedImpact>();
         LevelContext.Current.LevelRoot.AddChild(impact);
-        impact.Initialize(point.Value, spawnPoint.GlobalPosition, radius, data.Delay, context.Damage, context.RagdollForce.Value, context.SpellHit);
+
+        DamagePacket damage = context.Damage;
+        float force = context.RagdollForce.Value;
+        SpellHit spellHit = context.SpellHit;
+        impact.Initialize(point.Value, spawnPoint.GlobalPosition, radius, data.Delay,
+            (enemy, push) => enemy.TakeDamage(spellHit.CreateHit(damage, push * force)));
+
         LevelContext.Current.SpellEffects.ShowImpact(data.Scene, point.Value, spawnPoint.GlobalPosition, radius, data.Delay);
     }
 }

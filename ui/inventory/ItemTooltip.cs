@@ -14,10 +14,10 @@ using System.Linq;
 // release (real discrete key events) catch the advanced-view and compare-to-equipped toggles.
 //
 // Position is anchored to the hovered item's own rect (left side, top-aligned), not the mouse -
-// recomputed every frame while a source is hovered (harmless, since the source's rect isn't
-// moving) and then simply left alone once the mouse leaves it. Holding Alt or Ctrl keeps the panel
-// open past that point, so the mouse can cross the gap and hover a tier badge for its nested
-// mod-details popup instead of the panel fleeing an approaching cursor.
+// recomputed every frame (harmless, since the item's rect isn't moving). Holding Alt or Ctrl keeps
+// the panel open once the mouse leaves the item, until it's over another one, so the mouse can
+// cross the gap and hover a tier badge for its nested mod-details popup instead of the panel
+// fleeing an approaching cursor.
 //
 // Ctrl (compare_item) adds up to two more panels comparing the hovered item against whatever's
 // equipped in the same slot for the active Sentinel (both rings, for a Ring); Ctrl+Alt shows all
@@ -39,14 +39,23 @@ public partial class ItemTooltip : CanvasLayer
 
     private TooltipPanelView _mainPanel;
     private readonly List<TooltipPanelView> _comparisonPanels = new();
+    private readonly List<TooltipPanelView> _pinnedItems = new();
 
     private PanelContainer _nestedPanel;
     private Label _nestedHeaderLabel;
     private Label _nestedTagsLabel;
+    private GlossaryPopups _glossaryPopups;
+
+    // Behind the panels and across the gaps between them, so the mouse can move around in a tooltip
+    // that's held open without hovering the slots it covers.
+    private Control _mouseShield;
 
     private Control _hoveredSource;
+    // The control whose item is showing. The mouse can have moved off it.
+    private Control _shownSource;
     private Item _currentItem;
 
+    private static bool IsHeldOpen => Input.IsActionPressed("advanced_tooltip") || Input.IsActionPressed("compare_item");
     public override void _EnterTree()
     {
         Instance = this;
@@ -54,17 +63,25 @@ public partial class ItemTooltip : CanvasLayer
 
     public override void _Ready()
     {
-        _mainPanel = new TooltipPanelView(this, WireTierBadge);
+        // Added first, so everything but the pinned tooltips is in front of it.
+        _mouseShield = new Control { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
+        AddChild(_mouseShield);
+
+        _mainPanel = new TooltipPanelView(this, TooltipPanelView.TextSize, WireRow);
 
         for (int i = 0; i < MaxComparisonPanels; i++)
         {
-            _comparisonPanels.Add(new TooltipPanelView(this, WireTierBadge));
+            _comparisonPanels.Add(new TooltipPanelView(this, TooltipPanelView.TextSize, WireRow));
         }
+
+        _mainPanel.PinPressed += PinShown;
+        _comparisonPanels.ForEach(panel => panel.PinPressed += PinShown);
 
         _nestedPanel = new PanelContainer
         {
             Visible = false,
-            MouseFilter = Control.MouseFilterEnum.Ignore
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Theme = TooltipPanelView.BuildTextTheme(TooltipPanelView.TextSize)
         };
         _nestedPanel.AddThemeStyleboxOverride("panel", TooltipPanelView.BuildBackgroundStyle(TooltipPanelView.DefaultBackgroundColor));
 
@@ -85,6 +102,9 @@ public partial class ItemTooltip : CanvasLayer
         tagsRow.AddChild(_nestedTagsLabel);
 
         AddChild(_nestedPanel);
+
+        _glossaryPopups = new GlossaryPopups();
+        AddChild(_glossaryPopups);
 
         ItemDragController.Instance.Changed += RefreshContent;
     }
@@ -153,6 +173,23 @@ public partial class ItemTooltip : CanvasLayer
         RefreshContent();
     }
 
+    // A click outside everything pinned, and outside any term's popup, closes them all.
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        {
+            return;
+        }
+
+        IEnumerable<Control> open = _glossaryPopups.Open
+            .Concat(_pinnedItems.Concat(_comparisonPanels).Append(_mainPanel).Select(view => view.Root));
+
+        if (!open.Any(panel => panel.Visible && panel.GetGlobalRect().HasPoint(click.Position)))
+        {
+            CloseAllPinned();
+        }
+    }
+
     public override void _UnhandledInput(InputEvent @event)
     {
         if (_hoveredSource == null && _currentItem == null)
@@ -171,7 +208,13 @@ public partial class ItemTooltip : CanvasLayer
 
     public override void _Process(double delta)
     {
+        if (!UiPanelStack.AnyOpen)
+        {
+            CloseAllPinned();
+        }
+
         UpdatePositions();
+        _mouseShield.Visible = _mainPanel.Visible && IsHeldOpen;
 
         if (_nestedPanel.Visible)
         {
@@ -181,20 +224,16 @@ public partial class ItemTooltip : CanvasLayer
 
     private void UpdatePositions()
     {
-        if (_hoveredSource == null || !IsInstanceValid(_hoveredSource))
+        if (_shownSource == null || !IsInstanceValid(_shownSource))
         {
             return;
         }
 
-        Rect2 sourceRect = _hoveredSource.GetGlobalRect();
+        Rect2 sourceRect = _shownSource.GetGlobalRect();
 
-        // Anchoring to the left assumes there's room to the left - true for Inventory (right 40%
-        // of the screen) but not for Crafting/Vendor (left 40%), where it would render off-screen
-        // entirely. Flip to the right side of the source whenever the left doesn't actually fit -
-        // checked against the full leftward extent (main panel plus the widest visible comparison
-        // panel stacked further out), not just the main panel alone, so a comparison panel hanging
-        // off-screen flips everything together instead of only the piece that doesn't fit.
-        float leftExtent = _mainPanel.Size.X;
+        // The width of everything shown: the main panel plus the widest visible comparison panel
+        // stacked further out, so both always go on the same side of the source.
+        float extent = _mainPanel.Size.X;
         float maxComparisonWidth = 0f;
         bool anyComparisonVisible = false;
         float comparisonStackHeight = 0f;
@@ -213,14 +252,19 @@ public partial class ItemTooltip : CanvasLayer
 
         if (anyComparisonVisible)
         {
-            leftExtent += PanelGap + maxComparisonWidth;
+            extent += PanelGap + maxComparisonWidth;
             comparisonStackHeight -= PanelGap;
         }
 
-        bool fitsOnLeft = sourceRect.Position.X - leftExtent - PanelGap >= 0f;
-        float mainX = fitsOnLeft
-            ? sourceRect.Position.X - _mainPanel.Size.X - PanelGap
-            : sourceRect.Position.X + sourceRect.Size.X + PanelGap;
+        float viewportWidth = GetViewport().GetVisibleRect().Size.X;
+        float roomOnLeft = sourceRect.Position.X - PanelGap;
+        float roomOnRight = viewportWidth - sourceRect.End.X - PanelGap;
+        bool onLeft = roomOnLeft >= extent || roomOnLeft >= roomOnRight;
+
+        // With no room on either side, the panels cover the source rather than leave the screen.
+        float mainX = onLeft
+            ? Mathf.Max(roomOnLeft, extent) - _mainPanel.Size.X
+            : Mathf.Min(sourceRect.End.X + PanelGap, viewportWidth - extent);
 
         // Clamp the whole stack (main panel, or the taller of main/comparison-stack) to the
         // viewport height - a Ring showing two stacked comparison panels is the case that
@@ -232,6 +276,7 @@ public partial class ItemTooltip : CanvasLayer
 
         Vector2 mainPosition = new Vector2(mainX, mainY);
         _mainPanel.SetPosition(mainPosition);
+        Rect2 covered = new Rect2(mainPosition, _mainPanel.Size);
 
         float y = mainPosition.Y;
 
@@ -242,39 +287,40 @@ public partial class ItemTooltip : CanvasLayer
                 continue;
             }
 
-            float panelX = fitsOnLeft
+            float panelX = onLeft
                 ? mainPosition.X - PanelGap - panel.Size.X
                 : mainPosition.X + _mainPanel.Size.X + PanelGap;
 
             panel.SetPosition(new Vector2(panelX, y));
+            covered = covered.Merge(new Rect2(panel.Position, panel.Size));
             y += panel.Size.Y + PanelGap;
         }
+
+        // Reaches the slot itself, so crossing the gap doesn't hover the one next to it.
+        covered = covered.GrowSide(onLeft ? Side.Right : Side.Left, PanelGap);
+        _mouseShield.Position = covered.Position;
+        _mouseShield.Size = covered.Size;
     }
 
     private void RefreshContent()
     {
         bool advanced = Input.IsActionPressed("advanced_tooltip");
         bool compare = Input.IsActionPressed("compare_item");
-        bool isShowing = _hoveredSource != null || ((advanced || compare) && _currentItem != null);
+        Item hovered = ResolveSourceItem();
 
-        if (!isShowing)
+        // Held open, only another item replaces the one showing.
+        if (hovered != null || !IsHeldOpen)
+        {
+            _currentItem = hovered;
+            _shownSource = _hoveredSource;
+        }
+
+        if (_currentItem == null || IsPinned(_currentItem) || ItemDragController.Instance.Held != null)
         {
             _mainPanel.Hide();
             HideComparisonPanels();
-            _currentItem = null;
             HideNestedPopup();
-            return;
-        }
-
-        if (_hoveredSource != null)
-        {
-            _currentItem = ResolveSourceItem();
-        }
-
-        if (_currentItem == null)
-        {
-            _mainPanel.Hide();
-            HideComparisonPanels();
+            _currentItem = null;
             return;
         }
 
@@ -292,6 +338,52 @@ public partial class ItemTooltip : CanvasLayer
         else
         {
             HideComparisonPanels();
+        }
+    }
+
+    // Pins the item with whatever it's being compared to, as copies in the same places. That leaves
+    // the usual panels free for the next item.
+    private void PinShown()
+    {
+        foreach (TooltipPanelView view in _comparisonPanels.Append(_mainPanel))
+        {
+            if (view.Visible && !IsPinned(view.Item))
+            {
+                AddPinned(view);
+            }
+        }
+
+        RefreshContent();
+    }
+
+    private void AddPinned(TooltipPanelView shown)
+    {
+        TooltipPanelView pinned = new TooltipPanelView(this, TooltipPanelView.TextSize, WirePinnedRow);
+        // Behind the usual panels, so the item being hovered is always readable.
+        MoveChild(pinned.Root, 0);
+        pinned.Show(shown.Item, advanced: true, shown.IsEquipped);
+        pinned.SetPosition(shown.Position);
+        pinned.Pin();
+        pinned.PinPressed += () => ClosePinned(pinned);
+        _pinnedItems.Add(pinned);
+    }
+
+    private bool IsPinned(Item item) => _pinnedItems.Exists(pinned => pinned.Item == item);
+
+    private void ClosePinned(TooltipPanelView pinned)
+    {
+        _pinnedItems.Remove(pinned);
+        pinned.Root.QueueFree();
+        HideNestedPopup();
+    }
+
+    private void CloseAllPinned()
+    {
+        _glossaryPopups.CloseAll();
+
+        foreach (TooltipPanelView pinned in _pinnedItems.ToArray())
+        {
+            ClosePinned(pinned);
         }
     }
 
@@ -331,10 +423,15 @@ public partial class ItemTooltip : CanvasLayer
         return loadout.GetEquipped(item.Slot).Where(equipped => equipped != item).ToList();
     }
 
-    private void WireTierBadge(Control badge, RolledAffix roll)
+    private void WireRow(AffixRow row, RolledAffix roll) => WireRow(row, roll, isPinned: false);
+
+    private void WirePinnedRow(AffixRow row, RolledAffix roll) => WireRow(row, roll, isPinned: true);
+
+    private void WireRow(AffixRow row, RolledAffix roll, bool isPinned)
     {
-        badge.MouseEntered += () => ShowNestedPopup(roll);
-        badge.MouseExited += HideNestedPopup;
+        row.TierBadge.MouseEntered += () => ShowNestedPopup(roll);
+        row.TierBadge.MouseExited += HideNestedPopup;
+        _glossaryPopups.Wire(row.Description, isPinned);
     }
 
     private void ShowNestedPopup(RolledAffix roll)
@@ -381,12 +478,17 @@ public partial class ItemTooltip : CanvasLayer
 
         Include(_mainPanel.Visible, _mainPanel.Position, _mainPanel.Size);
 
-        foreach (TooltipPanelView panel in _comparisonPanels)
+        foreach (TooltipPanelView panel in _comparisonPanels.Concat(_pinnedItems))
         {
             Include(panel.Visible, panel.Position, panel.Size);
         }
 
         Include(_nestedPanel.Visible, _nestedPanel.Position, _nestedPanel.Size);
+
+        foreach (GlossaryPopup popup in _glossaryPopups.Open)
+        {
+            Include(popup.Visible, popup.Position, popup.Size);
+        }
 
         return combined;
     }
