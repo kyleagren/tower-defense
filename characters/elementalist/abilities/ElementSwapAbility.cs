@@ -5,8 +5,8 @@ public partial class ElementSwapAbility : Ability
 {
     [Export] public override float BaseCooldown { get; protected set; } = 0f;
 
-    public override string DisplayName => "Swap";
-    public override string Description => "Switch the staff to the next element. Hold to pick one.";
+    public override string DisplayName => "Attune";
+    public override string Description => "Attune the staff to the next element. Hold to pick one.";
 
     private Elementalist Wielder => (Elementalist)Character;
 

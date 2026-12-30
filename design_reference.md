@@ -46,7 +46,8 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Finish the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): Detonate.
+1. **Ability names in tooltips** ([items.md](docs/design/items.md), Ability names in tooltips): underlined on items, with a description when pointed at while Alt pins the tooltip.
+2. **Glossary, far off** ([items.md](docs/design/items.md), Glossary): one place that explains every ability.
 
 ## Backlog
 

@@ -126,4 +126,17 @@ It's **event-driven, not polled**: `Register(control, getItem)` wires the contro
 - For `Armor`, resolved Armor/Shield values show under the item name in a distinct blue so they read as a different kind of information.
 - **Escape (or Circle) closes every open panel at once**, via `UiPanelStack.CloseAll()` — Godot stops delivering an input event once a handler marks it handled, so only the topmost panel used to see it. `BuildMenu` is the deliberate exception: it steps backward through its own wizard screens one at a time when it's the top panel, and is only swept away in full when something else is above it.
 
+### Ability names in tooltips (not built)
+
+An ability's name on an item is underlined, and pointing at it explains the ability, as PoE 2 does with its keywords.
+
+- **Holding Alt pins the tooltip**, which already works, so the mouse can move onto the name. A small popup then gives the ability's name and description, beside the tooltip as a tier badge's does.
+- **A mod still belongs to a slot, not an ability.** The popup explains whatever the selected Sentinel has in that slot; a slot with a tap and a hold ability explains both.
+- **Descriptions need keeping where the names are**, in `SentinelCatalog`, so they're there for a Sentinel that isn't in the level.
+- **Open:** how a controller reaches the names, the same gap the tier badge's popup has; and whether other terms, such as Chill or Status, get the same treatment.
+
+### Glossary (not built, far off)
+
+One place to look up what every ability does, and possibly the reactions, ailments and runes too. It should use the same descriptions as the tooltips. **Open:** where it's opened from — the hub, the pause menu or both.
+
 **Explicitly decided against:** a player damage-resistance/type system. It would require giving enemies damage types, which isn't needed unless itemization proves it is.

@@ -24,7 +24,7 @@ public partial class ImmolateEruption : Node3D, IImpactVisual
 
     public void Show(Vector3 center, float radius)
     {
-        GlobalPosition = FindGround(center);
+        GlobalPosition = GeometryUtils.GroundBelow(this, center, GroundSearchDepth);
 
         Ground.Position = Vector3.Up * GroundOffset;
         Ground.Scale = new Vector3(radius, 1f, radius);
@@ -59,12 +59,5 @@ public partial class ImmolateEruption : Node3D, IImpactVisual
     {
         Ground.SetInstanceShaderParameter("wave", wave);
         Ground.SetInstanceShaderParameter("scorch_fade", scorchFade);
-    }
-
-    private Vector3 FindGround(Vector3 center)
-    {
-        PhysicsRayQueryParameters3D query = PhysicsRayQueryParameters3D.Create(center, center + Vector3.Down * GroundSearchDepth, PhysicsLayers.World);
-        Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
-        return hit.Count > 0 ? (Vector3)hit["position"] : center;
     }
 }

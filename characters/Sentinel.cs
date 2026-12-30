@@ -437,7 +437,8 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
 
     private Ability GetHoldAbility(int slot) => slot < HoldAbilitySlots.Count ? HoldAbilitySlots[slot] : null;
 
-    // "Converge / Repel" for a paired slot, the lone name otherwise, null for an empty slot.
+    // "Converge / Repel" for a paired slot, one name if its two abilities share it or it has only one,
+    // null for an empty slot.
     public string SlotDisplayName(int slot)
     {
         Ability tap = slot < AbilitySlots.Count ? AbilitySlots[slot] : null;
@@ -447,7 +448,8 @@ public abstract partial class Sentinel : PlayerCharacter, IDamageable
         }
 
         Ability hold = GetHoldAbility(slot);
-        return hold != null && IsInstanceValid(hold) ? $"{tap.DisplayName} / {hold.DisplayName}" : tap.DisplayName;
+        bool hasOwnHoldName = hold != null && IsInstanceValid(hold) && hold.DisplayName != tap.DisplayName;
+        return hasOwnHoldName ? $"{tap.DisplayName} / {hold.DisplayName}" : tap.DisplayName;
     }
 
     // Rolls along the movement input, or straight ahead with none. Grounded only.

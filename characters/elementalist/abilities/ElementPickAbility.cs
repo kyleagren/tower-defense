@@ -6,8 +6,8 @@ public partial class ElementPickAbility : Ability, IElementPicker
 {
     [Export] public override float BaseCooldown { get; protected set; } = 0f;
 
-    public override string DisplayName => "Pick";
-    public override string Description => "Choose the staff's element from a ring.";
+    public override string DisplayName => "Attune";
+    public override string Description => "Pick which element to attune the staff to.";
 
     public bool IsPickingElement { get; private set; }
     public Tag? CenterElement => Wielder.Element;

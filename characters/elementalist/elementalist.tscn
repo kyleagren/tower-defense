@@ -20,6 +20,13 @@
 [ext_resource type="Shader" path="res://characters/elementalist/visual_effects/empowered_halo.gdshader" id="18_halo"]
 [ext_resource type="Script" path="res://characters/elementalist/visual_effects/EmpoweredVisual.cs" id="19_empoweredvisual"]
 [ext_resource type="Shader" path="res://characters/elementalist/visual_effects/empowered_ring.gdshader" id="20_ring"]
+[ext_resource type="Script" path="res://characters/elementalist/abilities/DetonateAbility.cs" id="21_detonate"]
+[ext_resource type="Script" path="res://characters/elementalist/visual_effects/PrismaticCharge.cs" id="22_charge"]
+[ext_resource type="Shader" path="res://characters/elementalist/visual_effects/prismatic_crystal.gdshader" id="23_prismcrystal"]
+[ext_resource type="Shader" path="res://characters/elementalist/visual_effects/prismatic_halo.gdshader" id="24_prismhalo"]
+[ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/detonate_fire_burst.tscn" id="25_detonatefire"]
+[ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/geyser.tscn" id="26_geyser"]
+[ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/detonate_cold_burst.tscn" id="27_detonatecold"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_elementalist"]
 albedo_color = Color(0.32, 0.12, 0.45, 1)
@@ -51,6 +58,26 @@ shader = ExtResource("18_halo")
 material = SubResource("ShaderMaterial_halo")
 radius = 0.2
 height = 0.4
+radial_segments = 24
+rings = 12
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_prismcrystal"]
+shader = ExtResource("23_prismcrystal")
+
+[sub_resource type="SphereMesh" id="SphereMesh_prismshell"]
+material = SubResource("ShaderMaterial_prismcrystal")
+radius = 0.07
+height = 0.22
+radial_segments = 6
+rings = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_prismhalo"]
+shader = ExtResource("24_prismhalo")
+
+[sub_resource type="SphereMesh" id="SphereMesh_prismhalo"]
+material = SubResource("ShaderMaterial_prismhalo")
+radius = 0.25
+height = 0.5
 radial_segments = 24
 rings = 12
 
@@ -133,7 +160,7 @@ Swap = NodePath("ElementSwap")
 Empower = NodePath("Empower")
 EmpoweredVisual = NodePath("Weapon/EmpoweredVisual")
 Weapon = NodePath("Weapon")
-AbilitySlots = [NodePath("ElementSwap"), NodePath("RuneTrap"), NodePath("Empower")]
+AbilitySlots = [NodePath("ElementSwap"), NodePath("RuneTrap"), NodePath("Empower"), NodePath("Detonate")]
 HoldAbilitySlots = [NodePath("ElementPick")]
 SpringArm = NodePath("SpringArm3D")
 Camera = NodePath("SpringArm3D/Camera3D")
@@ -181,6 +208,27 @@ visibility_aabb = AABB(-1, -1, -1, 2, 2, 2)
 process_material = SubResource("ParticleProcessMaterial_sparks")
 draw_pass_1 = SubResource("SphereMesh_spark")
 
+[node name="PrismaticCharge" type="Node3D" parent="Weapon" node_paths=PackedStringArray("Shell", "Halo", "Light")]
+process_mode = 1
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
+visible = false
+script = ExtResource("22_charge")
+Shell = NodePath("Shell")
+Halo = NodePath("Halo")
+Light = NodePath("Light")
+
+[node name="Shell" type="MeshInstance3D" parent="Weapon/PrismaticCharge"]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_prismshell")
+
+[node name="Halo" type="MeshInstance3D" parent="Weapon/PrismaticCharge"]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_prismhalo")
+
+[node name="Light" type="OmniLight3D" parent="Weapon/PrismaticCharge"]
+light_energy = 0.0
+omni_range = 8.0
+
 [node name="StaffTip" type="Marker3D" parent="Weapon"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
 
@@ -201,6 +249,14 @@ WindBurst = ExtResource("16_vortex")
 
 [node name="Empower" type="Node" parent="."]
 script = ExtResource("17_empower")
+
+[node name="Detonate" type="Node" parent="." node_paths=PackedStringArray("Charge")]
+script = ExtResource("21_detonate")
+Charge = NodePath("../Weapon/PrismaticCharge")
+FireBurst = ExtResource("25_detonatefire")
+WaterBurst = ExtResource("26_geyser")
+ColdBurst = ExtResource("27_detonatecold")
+LightningBolt = ExtResource("15_bolt")
 
 [node name="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_elementalist")

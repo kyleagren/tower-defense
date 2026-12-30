@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://characters/elementalist/visual_effects/Geyser.cs" id="1_geyser"]
+[ext_resource type="Shader" path="res://characters/elementalist/visual_effects/geyser.gdshader" id="2_shader"]
+[ext_resource type="Texture2D" path="res://visual_effects/fire_noise.tres" id="3_noise"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_geyser"]
+shader = ExtResource("2_shader")
+shader_parameter/noise = ExtResource("3_noise")
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_column"]
+material = SubResource("ShaderMaterial_geyser")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 24
+rings = 10
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="Gradient" id="Gradient_fade"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0.8, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_fade"]
+gradient = SubResource("Gradient_fade")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_spray"]
+emission_shape = 1
+emission_sphere_radius = 0.4
+direction = Vector3(0, 1, 0)
+spread = 25.0
+initial_velocity_min = 5.0
+initial_velocity_max = 9.0
+gravity = Vector3(0, -14, 0)
+scale_min = 0.6
+scale_max = 1.8
+color_ramp = SubResource("GradientTexture1D_fade")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_droplet"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.4, 0.7, 1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_droplet"]
+material = SubResource("StandardMaterial3D_droplet")
+radius = 0.05
+height = 0.14
+radial_segments = 8
+rings = 4
+
+[node name="Geyser" type="Node3D" node_paths=PackedStringArray("Column", "Spray")]
+script = ExtResource("1_geyser")
+Column = NodePath("Column")
+Spray = NodePath("Spray")
+
+[node name="Column" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_column")
+
+[node name="Spray" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+cast_shadow = 0
+emitting = false
+amount = 24
+lifetime = 1.1
+one_shot = true
+explosiveness = 0.9
+visibility_aabb = AABB(-5, -4, -5, 10, 10, 10)
+process_material = SubResource("ParticleProcessMaterial_spray")
+draw_pass_1 = SubResource("SphereMesh_droplet")

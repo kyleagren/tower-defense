@@ -27,11 +27,11 @@ An ally can stand a downed player back up sooner than the wait.
 
 Characters are **fixed-kit, not gem-built**, keeping the "too much freedom collapses into one optimal build" problem contained to towers. The fighting roster collectively goes by **Sentinel** (used in code too, e.g. `CharacterId`).
 
-**Roster:** Soldier and Tank are implemented; the Elementalist is playable with its staff, element swap, rune trap and Empower, with Detonate still to build (below). Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
+**Roster:** Soldier, Tank and Elementalist are implemented. Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
 
 **Kit design principles.** Not every character needs the same four-slot template (CC + mobility + buff + panic button) — forcing that shape risks every character being the same abilities reflavored. A kit skipping CC isn't a gap that must be filled per-character; the roster compensates at a wider level. Four abilities isn't a hard requirement either; the goal was "more to do than Dungeon Defenders' two," not a fixed count. A good kit mixes genuinely new mechanics this game's systems make possible (reading and manipulating an enemy's Status) with recognizable genre tropes reskinned to fit. Kits are weighed against each other by how many decisions they ask for at once, not by slot count — two abilities sharing one slot still weigh as two.
 
-**Reserved for undesigned characters**, so later kits don't collide with ideas already spoken for: **Detonate** (an elementalist popping all elemental Statuses in a large area — distinct from Tank's fire-only Immolate) and **self-duplication/clone** (fits an illusionist better than a disciplined soldier).
+**Reserved for undesigned characters**, so later kits don't collide with ideas already spoken for: **self-duplication/clone** (fits an illusionist better than a disciplined soldier).
 
 **Personal per-ability reactions** are a second axis alongside the shared Reaction system ([reactions.md](reactions.md)). An ability can check an enemy's current Status and do something bespoke if it matches, without needing a slot in the shared combination map — and without following that system's rules at all. The shared system is universal and symmetric; a personal reaction is scoped to one ability.
 
@@ -107,7 +107,7 @@ A melee bruiser built as the deliberate opposite of Soldier: higher max health, 
   - **Burn.** Every 0.5s, each enemy within 5m (measured flat) gets a small Burn: 0.125× the sword's attack damage over 1.5s. Burns merge, so an enemy standing in range settles at a constant 0.25× attack damage per second within about 2s however much heat is left, and one that walks out keeps burning briefly. Burn isn't a Fire Status, so Vent takes nothing from the Rituals — but it does set up Immolate. A merged Burn is credited to whoever applied it last, so a Vent washing over Ritual-lit Burns takes their kills.
   - **Visual:** heat haze shimmering up off the Tank (`heat_haze.gdshader`, the scene behind it rippled by rising noise) and steam puffing off his shoulders and trailing behind him, over a faint orange disc with a crisp ring at the edge that marks the radius and reads apart from Retaliation's circle when both are down. It rides along as the Tank's child, so the disc lifts off the ground when he jumps.
   - **Ability mods:** Area grows the radius, Damage the Burn. Duration stretches the gap between applications, so it's a straight penalty (a weaker Burn) until the planned mod-inverting currency exists and a negative Duration can speed it up instead.
-- **Immolate (built).** The finisher that spends the dial. Needs heat above 0 to start; channels for 1s, then every enemy within 12m (measured flat) carrying a Fire Status or a Burn erupts. Going off takes _all_ his heat and drops him to −100 — full armor — and eruption damage scales with the heat it took, measured the moment it goes off, so heat gained or vented mid-channel counts. Who erupts is decided when the channel ends, so an enemy set alight during it still counts. The cooldown starts at the eruption. A personal, fire-only reaction; Detonate stays reserved for an all-element version over a larger area.
+- **Immolate (built).** The finisher that spends the dial. Needs heat above 0 to start; channels for 1s, then every enemy within 12m (measured flat) carrying a Fire Status or a Burn erupts. Going off takes _all_ his heat and drops him to −100 — full armor — and eruption damage scales with the heat it took, measured the moment it goes off, so heat gained or vented mid-channel counts. Who erupts is decided when the channel ends, so an enemy set alight during it still counts. The cooldown starts at the eruption. A personal, fire-only reaction; The Elementalist's Detonate is the all-element version, over a larger area.
   - **It's a stance.** Feet planted, no swing, block or other ability. A Vent already running keeps going, and ends itself when Immolate drops heat to the floor. Pressing 4 again cancels for free — no heat spent, no cooldown — and so do dying and the wave ending.
   - **Eruption.** Each erupting enemy deals 1× the sword's attack damage × heat/100 as Fire to everything within 3m of it, itself included — flat, no crit roll, and it sets no Status, so eruptions can't chain. Eruptions overlap: an enemy in a packed, lit crowd takes one from every lit neighbor. That's the reward for gathering with Retaliation first, and the first thing to cap per enemy if it proves too strong. Each eruption goes off from where its enemy stood even if a neighbor's eruption killed it first; kills launch outward.
   - **Immolation** is the ailment Immolate leaves behind. Each erupting enemy's Fire Status and Burn are consumed and replaced with one — Fire Status alone is enough. Its base damage is that enemy's own eruption plus whatever the consumed Burn had left; overlapping eruptions are bonus damage and don't feed it. The base is paced as if dealt over 2s, ticking every 0.5s, and keeps ticking at that size for 4s — twice the base in total. Immolation alone doesn't make an enemy erupt, and a new one replaces an existing one outright rather than merging. It's credited to the Tank, including the share that came from a Ritual's Burn.
@@ -118,11 +118,11 @@ A melee bruiser built as the deliberate opposite of Soldier: higher max health, 
 
 ## Elementalist
 
-The Architect as a playable Sentinel. A **ranged caster** who deals the damage itself with elemental spells; reactions are a bonus on top, not its job. Detonate is reserved for it (above).
+The Architect as a playable Sentinel. A **ranged caster** who deals the damage itself with elemental spells; reactions are a bonus on top, not its job.
 
 **Its own code, never the Ritual spell pipeline** — the attacks may borrow the spells' looks, but not their machinery. Each element's basic attack is one `StaffAttack` resource holding its numbers and scenes, and its empowered version is another of the same.
 
-**Built:** the staff and abilities 1 to 3. **Not built yet:** ability 4.
+**Built:** the staff and all four abilities.
 
 - **Weapon: a staff (built)** — slow and heavy: 100 damage at Common, +30 per rarity, 1.25 shots a second. Its basic attack fires the active element's projectile toward the crosshair, each with its own quirk. Every number is a placeholder.
   - **Cold — Ice Spear:** full damage, pierces 1, so it hits 2.
@@ -136,7 +136,7 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
   - **Right-click is a light zoom**, milder than the Soldier's, to help lead a target with a shot that takes time to travel.
   - **The staff's crystal glows in the active element's color** on every screen. A new body starts on Fire.
   - **Over the network,** the shooter's machine decides every hit; the others fly their own copy of the shot, which deals nothing.
-- **Ability 1 — element swap (built):** changes the active element, which sets the basic attack and the element of new traps. The other abilities don't follow it. **No cooldown.** Tap cycles to the next element, so a swap mid-fight never stops the aim; hold opens Overdrive's element ring (Soldier, Attunement) to pick one directly, and pointing at nothing keeps the current one.
+- **Ability 1 — Attune (built):** the element swap. Not to be confused with Attunement, the Soldier's weapon mod. It changes the active element, which sets the basic attack and the element of new traps. The other abilities don't follow it. **No cooldown.** Tap cycles to the next element, so a swap mid-fight never stops the aim; hold opens Overdrive's element ring (Soldier, Attunement) to pick one directly, and pointing at nothing keeps the current one.
   - **Ability mods for this slot go to the staff's shots**, since the swap has nothing to scale. Duration lengthens their ailments; a longer Burn deals more in total, at the same rate. Area grows the Fireball's and disc's explosions, Lightning's chain range, and the Wind Blade and Ice Spear themselves. Damage does nothing: the staff already scales with weapon damage, and a second bonus on a constant attack would be a must-have.
 - **Ability 2 — rune trap (built):** a 5m circle drawn on the ground in the active element. It waits until an enemy walks onto it, then goes off a second later: 2× the staff's damage to everything still inside, with that element's ailment for 6s at the staff's strength. Each enemy gets its own crit roll, and hits set Status. 8s cooldown, from when it's drawn. At most 2 wait at once; a weapon mod could allow a third or fourth.
   - **Drawn at the Elementalist's feet**, and **keeps the element it was drawn in** — so a Fire trap and a Cold trap can sit side by side, and swapping afterwards changes neither. Drawn mid-jump, it lands on the ground below.
@@ -157,15 +157,18 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
     - **Wind Blade:** 2.4×, through everything over 30m, widening from 2m to 6m as it flies.
     - **Water — a whirlpool**, the one bespoke version, as "more" was too dull: 4m for 4s on the ground where the disc lands. It deals 0.3× every 0.5s (2.4× in all) and drags enemies toward the middle while they walk, heavy ones less. Close to Soldier's Converge, but softer, damaging, and with no root.
   - **A miss isn't wasted:** the Fireball and the disc go off at the end of their range instead of fizzling.
-  - **Ability mods for this slot, not the swap's, apply to the shot:** Damage the hit; Area the explosion, spear, blade, chain range or whirlpool; Duration the ailment and the whirlpool.
+  - **Ability mods for this slot, not Attune's, apply to the shot:** Damage the hit; Area the explosion, spear, blade, chain range or whirlpool; Duration the ailment and the whirlpool.
   - **Visual:** the staff's crystal flashes, then stays swollen inside a pulsing glow while sparks are drawn into it and a ring of light turns around the shaft just below — all in the active element's color, on every screen. Nothing at the crosshair.
   - **Over the network,** the shooter's machine deals the whirlpool's hits and the host does its dragging.
-- **Ability 4 — Detonate:** every enemy in a 180° cone in front of the Elementalist, at any range, that carries a Status explodes — a burst of that Status's element around it — and every Status it reaches is removed. The explosions set no Status, so they can't chain or re-mark anything.
-  - **No sight check** — walls don't shield anything in the cone, like Immolate and Harvest.
-  - **Statuses only:** ailments (Burn, Chill and the like) neither explode nor clear, so the Rituals' damage over time keeps ticking.
-  - **Damage scales off the Elementalist's weapon damage**, as Immolate's eruption does off the Tank's sword. Neighbouring explosions overlap, so a packed, marked crowd takes more.
-  - **Meant to be a very powerful button: a 30s cooldown, or longer.**
-  - **Each explosion is modest** — big enough to engulf one neighbour on every side in a packed circle, a little more since packing that tight is rare. About 2m to start.
+- **Ability 4 — Detonate (built):** a 1.5s channel, then every enemy within 30m carrying a Status explodes in that Status's element, all at once, and every Status an explosion reaches is removed. 30s cooldown. Every number is a placeholder.
+  - **The channel:** the Elementalist can walk, but not shoot or use another ability. Pressing it again or Escape cancels for free, as do dying and the wave ending. Finishing it with nothing marked still costs the cooldown. Who explodes is decided at the end, so an enemy marked during it counts.
+  - **No sight check** — walls don't shield anything in range, like Immolate and Harvest.
+  - **Statuses only:** ailments (Burn, Chill and the like) neither explode nor clear, so the Rituals' damage over time keeps ticking. The explosions set no Status and leave no ailment, so they can't chain or re-mark anything.
+  - **Each explosion is modest:** 2m, for 1.5× the staff's damage — big enough to engulf one neighbour on every side in a packed circle. They overlap, so a packed, marked crowd takes far more than a lone enemy. If that's too strong, cap how many can hit one enemy before lowering the damage.
+  - **Overlapping explosions land as separate hits, each with its own number and crit roll** — that's what makes it feel good. If a big crowd stutters, combine them behind the scenes but keep showing them separately.
+  - **Ability mods:** Area grows each explosion, Damage its hit. Duration does nothing.
+  - **Visual:** the staff's crystal turns prismatic and brightens toward white, lighting the ground around it, then flashes. Each enemy goes off in a small version of its element's trap burst, except Water: a spinning geyser. Nothing else is drawn.
+  - **Over the network,** the Elementalist's machine decides what explodes and what it hits; the others draw it.
 
 ## Building
 

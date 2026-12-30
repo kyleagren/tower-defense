@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://characters/tank/visual_effects/immolate_eruption.tscn" id="1_eruption"]
+
+[node name="DetonateFireBurst" instance=ExtResource("1_eruption")]
+ColumnHeight = 3.5
+ColumnWidth = 0.4
+ScorchTime = 1.5
