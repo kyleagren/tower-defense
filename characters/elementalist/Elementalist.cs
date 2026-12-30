@@ -10,6 +10,7 @@ public partial class Elementalist : Sentinel
     [Export] public ElementSwapAbility Swap { get; private set; }
     [Export] public EmpowerAbility Empower { get; private set; }
     [Export] public EmpoweredVisual EmpoweredVisual { get; private set; }
+    [Export] public ElementAura Aura { get; private set; }
     [Export] public float EmpoweredCrystalScale { get; private set; } = 1.5f;
     [Export] public float CrystalGlowEnergy { get; private set; } = 2f;
     // How far the staff leans forward when looking level.
@@ -104,6 +105,7 @@ public partial class Elementalist : Sentinel
         Color color = DamageTypeColors.Get(Element);
         _crystalMaterial.AlbedoColor = color;
         _crystalMaterial.Emission = color;
+        Aura.SetElement(Element);
         Crystal.Scale = Vector3.One * (_isEmpowered ? EmpoweredCrystalScale : 1f);
         EmpoweredVisual.SetColor(color);
         EmpoweredVisual.SetShown(_isEmpowered);
@@ -132,7 +134,6 @@ public partial class Elementalist : Sentinel
 
         if (CanUseWeaponInput && Input.IsActionPressed("attack") && _fireCooldown <= 0f)
         {
-            _fireCooldown = 1f / AttackSpeed;
             Fire();
         }
     }
@@ -150,6 +151,7 @@ public partial class Elementalist : Sentinel
     {
         bool empowered = Empower.IsActive;
         StaffAttack attack = AttackFor(Element, empowered);
+        _fireCooldown = 1f / (AttackSpeed * attack.AttackSpeedMultiplier);
         ShotStats stats = empowered ? Empower.Spend(attack) : Swap.StatsFor(attack);
         Vector3 origin = ShotOrigin();
         Vector3 direction = AimDirection(origin, attack.Range);

@@ -12,7 +12,7 @@
 [ext_resource type="Script" path="res://characters/elementalist/abilities/RuneTrapAbility.cs" id="10_runetrap"]
 [ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/rune_trap.tscn" id="11_trap"]
 [ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/trap_fire_burst.tscn" id="12_fireburst"]
-[ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/trap_water_burst.tscn" id="13_waterburst"]
+[ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/trap_geyser.tscn" id="13_waterburst"]
 [ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/trap_cold_burst.tscn" id="14_coldburst"]
 [ext_resource type="PackedScene" path="res://spells/visual_effects/lightning_strike_arc_visual.tscn" id="15_bolt"]
 [ext_resource type="PackedScene" path="res://combat/visual_effects/swirl_vortex.tscn" id="16_vortex"]
@@ -27,6 +27,7 @@
 [ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/detonate_fire_burst.tscn" id="25_detonatefire"]
 [ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/geyser.tscn" id="26_geyser"]
 [ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/detonate_cold_burst.tscn" id="27_detonatecold"]
+[ext_resource type="Script" path="res://characters/elementalist/visual_effects/ElementAura.cs" id="28_aura"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_elementalist"]
 albedo_color = Color(0.32, 0.12, 0.45, 1)
@@ -125,6 +126,123 @@ height = 0.03
 radial_segments = 6
 rings = 3
 
+[sub_resource type="Gradient" id="Gradient_aura"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_aura"]
+gradient = SubResource("Gradient_aura")
+
+[sub_resource type="Gradient" id="Gradient_streak"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_streak"]
+gradient = SubResource("Gradient_streak")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_auraglow"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aurasolid"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_embers"]
+emission_shape = 1
+emission_sphere_radius = 0.08
+direction = Vector3(0, 1, 0)
+spread = 20.0
+initial_velocity_min = 0.3
+initial_velocity_max = 0.6
+gravity = Vector3(0, 0.5, 0)
+scale_min = 0.6
+scale_max = 1.4
+color = Color(1, 0.45, 0.05, 1)
+color_ramp = SubResource("GradientTexture1D_aura")
+
+[sub_resource type="SphereMesh" id="SphereMesh_ember"]
+material = SubResource("StandardMaterial3D_auraglow")
+radius = 0.018
+height = 0.036
+radial_segments = 6
+rings = 3
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_drips"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.06
+emission_ring_radius = 0.2
+emission_ring_inner_radius = 0.16
+spread = 0.0
+initial_velocity_min = 0.0
+initial_velocity_max = 0.0
+gravity = Vector3(0, -5, 0)
+scale_min = 0.8
+scale_max = 1.3
+color = Color(0.2, 0.5, 1, 1)
+color_ramp = SubResource("GradientTexture1D_aura")
+
+[sub_resource type="SphereMesh" id="SphereMesh_drip"]
+material = SubResource("StandardMaterial3D_aurasolid")
+radius = 0.018
+height = 0.055
+radial_segments = 6
+rings = 4
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_snow"]
+emission_shape = 1
+emission_sphere_radius = 0.2
+direction = Vector3(1, 0, 0)
+spread = 180.0
+initial_velocity_min = 0.05
+initial_velocity_max = 0.15
+gravity = Vector3(0, -0.2, 0)
+scale_min = 0.6
+scale_max = 1.3
+color = Color(0.95, 0.99, 1, 1)
+color_ramp = SubResource("GradientTexture1D_aura")
+
+[sub_resource type="BoxMesh" id="BoxMesh_flake"]
+material = SubResource("StandardMaterial3D_aurasolid")
+size = Vector3(0.025, 0.025, 0.025)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_auraspark"]
+particle_flag_align_y = true
+emission_shape = 1
+emission_sphere_radius = 0.05
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 1.0
+initial_velocity_max = 2.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.6
+scale_max = 1.4
+color = Color(0.85, 0.7, 1, 1)
+color_ramp = SubResource("GradientTexture1D_streak")
+
+[sub_resource type="BoxMesh" id="BoxMesh_auraspark"]
+material = SubResource("StandardMaterial3D_auraglow")
+size = Vector3(0.01, 0.11, 0.01)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_windstreak"]
+spread = 0.0
+initial_velocity_min = 0.0
+initial_velocity_max = 0.0
+gravity = Vector3(0, 0, 0)
+color = Color(0.6, 1, 0.68, 1)
+color_ramp = SubResource("GradientTexture1D_streak")
+
+[sub_resource type="SphereMesh" id="SphereMesh_windstreak"]
+material = SubResource("StandardMaterial3D_auraglow")
+radius = 0.02
+height = 0.04
+radial_segments = 6
+rings = 3
+
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_elementalist"]
 properties/0/path = NodePath("Motion:SyncedTime")
 properties/0/spawn = false
@@ -151,7 +269,7 @@ properties/7/path = NodePath(".:SyncedEmpowered")
 properties/7/spawn = true
 properties/7/replication_mode = 2
 
-[node name="Elementalist" node_paths=PackedStringArray("StaffTip", "Crystal", "Swap", "Empower", "EmpoweredVisual", "Weapon", "AbilitySlots", "HoldAbilitySlots", "SpringArm", "Camera", "BodyMesh") instance=ExtResource("1_base")]
+[node name="Elementalist" node_paths=PackedStringArray("StaffTip", "Crystal", "Swap", "Empower", "EmpoweredVisual", "Aura", "Weapon", "AbilitySlots", "HoldAbilitySlots", "SpringArm", "Camera", "BodyMesh") instance=ExtResource("1_base")]
 script = ExtResource("2_elementalist")
 Attacks = [ExtResource("5_fire"), ExtResource("6_water"), ExtResource("7_cold"), ExtResource("8_lightning"), ExtResource("9_wind")]
 StaffTip = NodePath("Weapon/StaffTip")
@@ -159,6 +277,7 @@ Crystal = NodePath("Weapon/Crystal")
 Swap = NodePath("ElementSwap")
 Empower = NodePath("Empower")
 EmpoweredVisual = NodePath("Weapon/EmpoweredVisual")
+Aura = NodePath("Weapon/ElementAura")
 Weapon = NodePath("Weapon")
 AbilitySlots = [NodePath("ElementSwap"), NodePath("RuneTrap"), NodePath("Empower"), NodePath("Detonate")]
 HoldAbilitySlots = [NodePath("ElementPick")]
@@ -207,6 +326,68 @@ local_coords = true
 visibility_aabb = AABB(-1, -1, -1, 2, 2, 2)
 process_material = SubResource("ParticleProcessMaterial_sparks")
 draw_pass_1 = SubResource("SphereMesh_spark")
+
+[node name="ElementAura" type="Node3D" parent="Weapon" node_paths=PackedStringArray("Fire", "Water", "Cold", "Lightning", "Wind", "WindSpinner")]
+process_mode = 1
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
+script = ExtResource("28_aura")
+Fire = NodePath("Fire")
+Water = NodePath("Water")
+Cold = NodePath("Cold")
+Lightning = NodePath("Lightning")
+Wind = NodePath("WindSpinner/Wind")
+WindSpinner = NodePath("WindSpinner")
+
+[node name="Fire" type="GPUParticles3D" parent="Weapon/ElementAura"]
+cast_shadow = 0
+emitting = false
+amount = 10
+lifetime = 0.9
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+process_material = SubResource("ParticleProcessMaterial_embers")
+draw_pass_1 = SubResource("SphereMesh_ember")
+
+[node name="Water" type="GPUParticles3D" parent="Weapon/ElementAura"]
+cast_shadow = 0
+emitting = false
+amount = 10
+lifetime = 0.6
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+process_material = SubResource("ParticleProcessMaterial_drips")
+draw_pass_1 = SubResource("SphereMesh_drip")
+
+[node name="Cold" type="GPUParticles3D" parent="Weapon/ElementAura"]
+cast_shadow = 0
+emitting = false
+amount = 12
+lifetime = 1.6
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+process_material = SubResource("ParticleProcessMaterial_snow")
+draw_pass_1 = SubResource("BoxMesh_flake")
+
+[node name="Lightning" type="GPUParticles3D" parent="Weapon/ElementAura"]
+cast_shadow = 0
+emitting = false
+amount = 8
+lifetime = 0.18
+randomness = 1.0
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+process_material = SubResource("ParticleProcessMaterial_auraspark")
+draw_pass_1 = SubResource("BoxMesh_auraspark")
+
+[node name="WindSpinner" type="Node3D" parent="Weapon/ElementAura"]
+transform = Transform3D(1, 0, 0, 0, 0.9396926, -0.34202015, 0, 0.34202015, 0.9396926, 0, 0, 0)
+
+[node name="Wind" type="GPUParticles3D" parent="Weapon/ElementAura/WindSpinner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0, 0)
+cast_shadow = 0
+emitting = false
+amount = 40
+lifetime = 0.35
+fixed_fps = 60
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+process_material = SubResource("ParticleProcessMaterial_windstreak")
+draw_pass_1 = SubResource("SphereMesh_windstreak")
 
 [node name="PrismaticCharge" type="Node3D" parent="Weapon" node_paths=PackedStringArray("Shell", "Halo", "Light")]
 process_mode = 1

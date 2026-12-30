@@ -7,6 +7,8 @@ public partial class StaffAttack : Resource
     [Export] public Tag Element { get; private set; } = Tag.Fire;
     // Of the staff's damage, to each enemy it hits.
     [Export] public float DamageMultiplier { get; private set; } = 1f;
+    // Of the staff's attack speed. The wait belongs to the shot fired, so swapping element can't skip it.
+    [Export] public float AttackSpeedMultiplier { get; private set; } = 1f;
     [Export] public float Range { get; private set; } = 30f;
     // How many enemies it can hit before it ends, or 0 for no limit. A burst ends it on the first.
     [Export] public int MaxHits { get; private set; } = 1;

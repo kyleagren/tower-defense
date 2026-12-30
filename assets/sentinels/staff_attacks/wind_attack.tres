@@ -9,6 +9,7 @@ script = ExtResource("1_attack")
 Empowered = ExtResource("3_empowered")
 Element = 9
 DamageMultiplier = 0.8
+AttackSpeedMultiplier = 0.5
 Range = 20.0
 MaxHits = 4
 RagdollForce = 15.0

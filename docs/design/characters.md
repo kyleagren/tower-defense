@@ -124,8 +124,8 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
 
 **Built:** the staff and all four abilities.
 
-- **Weapon: a staff (built)** — slow and heavy: 100 damage at Common, +30 per rarity, 1.25 shots a second. Its basic attack fires the active element's projectile toward the crosshair, each with its own quirk. Every number is a placeholder.
-  - **Cold — Ice Spear:** full damage, pierces 1, so it hits 2.
+- **Weapon: a staff (built)** — slow and heavy: 100 damage at Common, +30 per rarity, 1.25 shots a second. Fire and Water fire at 75% of that and Wind at 50%, so the big area attacks can't be spammed; the wait belongs to the shot fired, so swapping element can't skip it, and empowered shots keep the full speed. Its basic attack fires the active element's projectile toward the crosshair, each with its own quirk. Every number is a placeholder.
+  - **Cold — Ice Spear:** full damage, pierces 1, so it hits 2. A slowly spinning cluster of see-through ice, with shards swept back so it reads as a jagged star from behind, where the player sees it.
   - **Fire — Fireball:** full damage in a 1.5m explosion.
   - **Lightning — Lightning Bolt:** full damage, lands instantly and chains to 1 more enemy, picked at random within 5m.
   - **Wind — Wind Blade:** 80% damage, cuts through up to 4 enemies over 20m. The others reach 30m.
@@ -134,7 +134,8 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
   - **Fireball and the disc also burst on terrain**, but fizzle quietly at the end of their range. Only terrain stops a shot: walls Rituals raise let it through, like the Soldier's rifle.
   - **No headshot bonus** — that stays the Soldier's. Ordinary crits apply, rolled per enemy.
   - **Right-click is a light zoom**, milder than the Soldier's, to help lead a target with a shot that takes time to travel.
-  - **The staff's crystal glows in the active element's color** on every screen. A new body starts on Fire.
+  - **The staff's crystal glows in the active element's color** on every screen. A new body starts on Fire. The staff itself never changes shape; particles around the crystal tell the elements apart, since Water and Cold are close in color: rising embers for Fire, drops falling around the staff for Water, drifting snow for Cold, sparks spitting outward for Lightning, and a circling streak for Wind.
+  - **If Water and Cold still look alike:** a deeper blue for Water and near-white for Cold, on the staff only. The element's symbol on Attune's slot is worth adding once the ability bar gets real art.
   - **Over the network,** the shooter's machine decides every hit; the others fly their own copy of the shot, which deals nothing.
 - **Ability 1 — Attune (built):** the element swap. Not to be confused with Attunement, the Soldier's weapon mod. It changes the active element, which sets the basic attack and the element of new traps. The other abilities don't follow it. **No cooldown.** Tap cycles to the next element, so a swap mid-fight never stops the aim; hold opens Overdrive's element ring (Soldier, Attunement) to pick one directly, and pointing at nothing keeps the current one.
   - **Ability mods for this slot go to the staff's shots**, since the swap has nothing to scale. Duration lengthens their ailments; a longer Burn deals more in total, at the same rate. Area grows the Fireball's and disc's explosions, Lightning's chain range, and the Wind Blade and Ice Spear themselves. Damage does nothing: the staff already scales with weapon damage, and a second bonus on a constant attack would be a must-have.
@@ -146,7 +147,7 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
   - **Reaches 2m up and down**, so enemies on another floor neither spring it nor get hit.
   - **Wind** has no ailment; its swirl makes up for it.
   - **Ability mods:** Area grows the circle, Damage the hit, Duration the ailment. They're settled when the trap is drawn.
-  - **Visual:** a double ring with a slowly turning band of rune marks around the element's own symbol — a flame in a triangle, waves in an upside-down triangle, a snowflake, a bolt in a diamond, or three curling arms. A low curtain of light stands on its thick outer ring, so it can be seen from a distance. Once sprung, it lights up from the middle out, spins up, and the curtain rises. Each element goes off its own way: a column of flame, a splash, a burst of ice shards, a bolt on every enemy caught, or whirling strokes of wind.
+  - **Visual:** a double ring with a slowly turning band of rune marks around the element's own symbol — a flame in a triangle, waves in an upside-down triangle, a snowflake, a bolt in a diamond, or three curling arms. A low curtain of light stands on its thick outer ring, so it can be seen from a distance. Once sprung, it lights up from the middle out, spins up, and the curtain rises. Each element goes off its own way: a column of flame, a low, spinning crown of water filling most of the circle, a burst of ice shards, a bolt on every enemy caught, or whirling strokes of wind.
   - **Over the network,** the Elementalist's machine decides when a trap is sprung and what it hits; the others draw it.
 - **Ability 3 — Empower (built):** the next basic attack becomes a big version — the kit's own burst moment between laying traps and Detonating. **One shot, 12s cooldown.** Every number is a placeholder, the 3× least certain of all.
   - **It waits until fired**, in whatever element is active then, and the cooldown starts there. Pressing it again cancels for free, as do dying and the wave ending.
@@ -167,7 +168,7 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
   - **Each explosion is modest:** 2m, for 1.5× the staff's damage — big enough to engulf one neighbour on every side in a packed circle. They overlap, so a packed, marked crowd takes far more than a lone enemy. If that's too strong, cap how many can hit one enemy before lowering the damage.
   - **Overlapping explosions land as separate hits, each with its own number and crit roll** — that's what makes it feel good. If a big crowd stutters, combine them behind the scenes but keep showing them separately.
   - **Ability mods:** Area grows each explosion, Damage its hit. Duration does nothing.
-  - **Visual:** the staff's crystal turns prismatic and brightens toward white, lighting the ground around it, then flashes. Each enemy goes off in a small version of its element's trap burst, except Water: a spinning geyser. Nothing else is drawn.
+  - **Visual:** the staff's crystal turns prismatic and brightens toward white, lighting the ground around it, then flashes. Each enemy goes off in a small version of its element's trap burst, except Water: a narrow, spinning geyser. Nothing else is drawn.
   - **Over the network,** the Elementalist's machine decides what explodes and what it hits; the others draw it.
 
 ## Building

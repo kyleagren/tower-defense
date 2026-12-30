@@ -9,6 +9,7 @@ uniform float bands = 3.0;
 uniform float twist = 1.5;
 uniform float turns_per_second = 2.0;
 uniform float climb_speed = 1.5;
+uniform float flare = 0.6;
 
 instance uniform float fade = 0.0;
 
@@ -18,7 +19,7 @@ void vertex() {
     local_position = VERTEX;
     float height = VERTEX.y + 0.5;
     // Narrow at the waist, flaring where it breaks at the top.
-    VERTEX.xz *= mix(0.9, 0.6, smoothstep(0.0, 0.4, height)) + 0.6 * height * height;
+    VERTEX.xz *= mix(0.9, 0.6, smoothstep(0.0, 0.4, height)) + flare * height * height;
 }
 
 void fragment() {

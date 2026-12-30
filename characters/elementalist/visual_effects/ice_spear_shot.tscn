@@ -1,22 +1,80 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://characters/elementalist/StaffShot.cs" id="1_shot"]
+[ext_resource type="Shader" path="res://characters/elementalist/visual_effects/ice_crystal.gdshader" id="2_ice"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_icespear"]
-albedo_color = Color(0.7, 0.9, 1, 1)
-emission_enabled = true
-emission = Color(0.55, 0.85, 1, 1)
-emission_energy_multiplier = 0.6
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ice"]
+shader = ExtResource("2_ice")
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_icespear"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_point"]
+material = SubResource("ShaderMaterial_ice")
 top_radius = 0.0
-bottom_radius = 0.1
-height = 1.2
+bottom_radius = 0.075
+height = 0.9
+radial_segments = 6
+rings = 1
+cap_top = false
+cap_bottom = false
 
-[node name="IceSpearShot" type="Node3D"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_tail"]
+material = SubResource("ShaderMaterial_ice")
+top_radius = 0.075
+bottom_radius = 0.0
+height = 0.25
+radial_segments = 6
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shard"]
+material = SubResource("ShaderMaterial_ice")
+top_radius = 0.0
+bottom_radius = 0.035
+height = 0.3
+radial_segments = 5
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[node name="IceSpearShot" type="Node3D" node_paths=PackedStringArray("Spinner")]
 script = ExtResource("1_shot")
+Spinner = NodePath("Spinner")
+SpinDegreesPerSecond = 180.0
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
+[node name="Spinner" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
-material_override = SubResource("StandardMaterial3D_icespear")
-mesh = SubResource("CylinderMesh_icespear")
+
+[node name="Point" type="MeshInstance3D" parent="Spinner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_point")
+
+[node name="Tail" type="MeshInstance3D" parent="Spinner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.425, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_tail")
+
+[node name="Shard1" type="MeshInstance3D" parent="Spinner"]
+transform = Transform3D(1, 0, 0, 0, -0.8988, -0.4384, 0, 0.4384, -0.8988, 0, -0.33482, 0.08576)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_shard")
+
+[node name="Shard2" type="MeshInstance3D" parent="Spinner"]
+transform = Transform3D(0.309017, 0.41694, -0.85481, 0, -0.8988, -0.4384, -0.951057, 0.13547, -0.27774, 0.08156, -0.33482, 0.0265)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_shard")
+
+[node name="Shard3" type="MeshInstance3D" parent="Spinner"]
+transform = Transform3D(-0.809017, 0.25768, -0.5283, 0, -0.8988, -0.4384, -0.587785, -0.35467, 0.72714, 0.05041, -0.33482, -0.06938)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_shard")
+
+[node name="Shard4" type="MeshInstance3D" parent="Spinner"]
+transform = Transform3D(-0.809017, -0.25768, 0.5283, 0, -0.8988, -0.4384, 0.587785, -0.35467, 0.72714, -0.05041, -0.33482, -0.06938)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_shard")
+
+[node name="Shard5" type="MeshInstance3D" parent="Spinner"]
+transform = Transform3D(0.309017, -0.41694, 0.85481, 0, -0.8988, -0.4384, 0.951057, 0.13547, -0.27774, -0.08156, -0.33482, 0.0265)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_shard")
