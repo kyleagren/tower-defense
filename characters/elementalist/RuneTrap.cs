@@ -1,6 +1,5 @@
 using Godot;
 using System.Collections.Generic;
-using System.Linq;
 
 // A rune trap's circle on the ground. Drawn on, then turning slowly until it's sprung, when it lights
 // up from the middle out and spins up. RuneTrapAbility decides when.
@@ -37,7 +36,7 @@ public partial class RuneTrap : Node3D
         GlobalRotation = new Vector3(0f, yaw, 0f);
 
         Circle.Scale = new Vector3(radius * 2f, GroundReach * 2f, radius * 2f);
-        Circle.SetInstanceShaderParameter("element", ElementTags.All.ToList().IndexOf(element));
+        Circle.SetInstanceShaderParameter("element", ElementTags.IndexOf(element));
         Circle.SetInstanceShaderParameter("rune_color", DamageTypeColors.Get(element));
         Rim.SetInstanceShaderParameter("rune_color", DamageTypeColors.Get(element));
         UpdateCircle();

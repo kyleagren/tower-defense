@@ -3,9 +3,11 @@
 [ext_resource type="Script" path="res://characters/elementalist/StaffAttack.cs" id="1_attack"]
 [ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/fireball_shot.tscn" id="2_shot"]
 [ext_resource type="PackedScene" path="res://visual_effects/explosion_visual.tscn" id="3_burst"]
+[ext_resource type="Resource" path="res://assets/sentinels/staff_attacks/fire_attack_empowered.tres" id="4_empowered"]
 
 [resource]
 script = ExtResource("1_attack")
+Empowered = ExtResource("4_empowered")
 Element = 5
 DamageMultiplier = 1.0
 Range = 30.0

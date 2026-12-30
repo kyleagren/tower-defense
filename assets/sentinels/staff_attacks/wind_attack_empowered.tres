@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StaffAttack" format=3]
+
+[ext_resource type="Script" path="res://characters/elementalist/StaffAttack.cs" id="1_attack"]
+[ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/wind_blade_shot.tscn" id="2_shot"]
+
+[resource]
+script = ExtResource("1_attack")
+Element = 9
+DamageMultiplier = 2.4
+Range = 30.0
+MaxHits = 0
+RagdollForce = 40.0
+ShotScene = ExtResource("2_shot")
+Speed = 28.0
+Width = 2.0
+Height = 0.45
+ShotScale = 1.1
+EndWidth = 6.0

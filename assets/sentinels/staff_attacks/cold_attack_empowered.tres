@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StaffAttack" format=3]
+
+[ext_resource type="Script" path="res://characters/elementalist/StaffAttack.cs" id="1_attack"]
+[ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/ice_spear_shot.tscn" id="2_shot"]
+
+[resource]
+script = ExtResource("1_attack")
+Element = 7
+DamageMultiplier = 3.0
+Range = 30.0
+MaxHits = 0
+RagdollForce = 40.0
+ShotScene = ExtResource("2_shot")
+Speed = 40.0
+Width = 1.0
+Height = 1.0
+ShotScale = 4.0

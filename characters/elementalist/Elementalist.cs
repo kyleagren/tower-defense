@@ -8,6 +8,9 @@ public partial class Elementalist : Sentinel
     [Export] public Node3D StaffTip { get; private set; }
     [Export] public MeshInstance3D Crystal { get; private set; }
     [Export] public ElementSwapAbility Swap { get; private set; }
+    [Export] public EmpowerAbility Empower { get; private set; }
+    [Export] public MeshInstance3D EmpoweredHalo { get; private set; }
+    [Export] public float EmpoweredCrystalScale { get; private set; } = 1.5f;
     [Export] public float CrystalGlowEnergy { get; private set; } = 2f;
     // How far the staff leans forward when looking level.
     [Export] public float StaffLeanDegrees { get; private set; } = 20f;
@@ -39,7 +42,18 @@ public partial class Elementalist : Sentinel
         set => SetElement((Tag)value);
     }
 
+    // For the synchronizer. Can arrive before _Ready, which applies it.
+    public bool SyncedEmpowered
+    {
+        get => _isEmpowered;
+        set => SetEmpowered(value);
+    }
+
+    private const float GroundSearchRise = 0.1f;
+    private const float GroundSearchDepth = 50f;
+
     private StandardMaterial3D _crystalMaterial;
+    private bool _isEmpowered;
     private float _fireCooldown;
 
     private bool IsZooming => CanUseCombatInput && Input.IsActionPressed("alt_action");
@@ -56,7 +70,7 @@ public partial class Elementalist : Sentinel
         // This Elementalist's own - the scene's material is shared by every instance.
         _crystalMaterial = new StandardMaterial3D { EmissionEnabled = true, EmissionEnergyMultiplier = CrystalGlowEnergy };
         Crystal.MaterialOverride = _crystalMaterial;
-        SetElement(Element);
+        UpdateCrystal();
     }
 
     public override void _Process(double delta)
@@ -71,13 +85,28 @@ public partial class Elementalist : Sentinel
     public void SetElement(Tag element)
     {
         Element = element;
+        UpdateCrystal();
+    }
 
-        if (_crystalMaterial != null)
+    public void SetEmpowered(bool empowered)
+    {
+        _isEmpowered = empowered;
+        UpdateCrystal();
+    }
+
+    private void UpdateCrystal()
+    {
+        if (_crystalMaterial == null)
         {
-            Color color = DamageTypeColors.Get(element);
-            _crystalMaterial.AlbedoColor = color;
-            _crystalMaterial.Emission = color;
+            return;
         }
+
+        Color color = DamageTypeColors.Get(Element);
+        _crystalMaterial.AlbedoColor = color;
+        _crystalMaterial.Emission = color;
+        Crystal.Scale = Vector3.One * (_isEmpowered ? EmpoweredCrystalScale : 1f);
+        EmpoweredHalo.Visible = _isEmpowered;
+        EmpoweredHalo.SetInstanceShaderParameter("glow_color", color);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -119,28 +148,31 @@ public partial class Elementalist : Sentinel
 
     private void Fire()
     {
-        StaffAttack attack = AttackFor(Element);
+        bool empowered = Empower.IsActive;
+        StaffAttack attack = AttackFor(Element, empowered);
+        ShotStats stats = empowered ? Empower.Spend(attack) : Swap.StatsFor(attack);
         Vector3 origin = ShotOrigin();
         Vector3 direction = AimDirection(origin, attack.Range);
 
         if (attack.ShotScene == null)
         {
-            StrikeInstantly(attack, origin, direction);
+            StrikeInstantly(attack, stats, origin, direction);
             return;
         }
 
-        float areaScale = Swap.ShotAreaScale;
-        LaunchShot(attack, origin, direction, areaScale, isCopy: false);
-        Rpc(MethodName.ReceiveShot, (int)attack.Element, origin, direction, areaScale);
+        LaunchShot(attack, origin, direction, stats.AreaScale,
+            (enemy, push) => StrikeWithShot(enemy, attack, stats, push),
+            landed => OpenWhirlpool(attack, stats, landed));
+        Rpc(MethodName.ReceiveShot, (int)attack.Element, empowered, origin, direction, stats.AreaScale);
     }
 
-    private StaffAttack AttackFor(Tag element)
+    private StaffAttack AttackFor(Tag element, bool empowered)
     {
         foreach (StaffAttack attack in Attacks)
         {
             if (attack.Element == element)
             {
-                return attack;
+                return empowered ? attack.Empowered : attack;
             }
         }
 
@@ -167,20 +199,60 @@ public partial class Elementalist : Sentinel
         return offset.Dot(forward) > 0.5f ? offset.Normalized() : forward;
     }
 
-    private void LaunchShot(StaffAttack attack, Vector3 origin, Vector3 direction, float areaScale, bool isCopy)
+    private static void LaunchShot(StaffAttack attack, Vector3 origin, Vector3 direction, float areaScale,
+        System.Action<Enemy, Vector3> onHit, System.Action<Vector3> onLanded)
     {
         StaffShot shot = attack.ShotScene.Instantiate<StaffShot>();
         LevelContext.Current.LevelRoot.AddChild(shot);
-        shot.Launch(attack, origin, direction, areaScale, isCopy ? null : (enemy, push) => StrikeWithShot(enemy, attack, push));
+        shot.Launch(attack, origin, direction, areaScale, onHit, onLanded);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ReceiveShot(int element, Vector3 origin, Vector3 direction, float areaScale)
+    private void ReceiveShot(int element, bool empowered, Vector3 origin, Vector3 direction, float areaScale)
     {
-        LaunchShot(AttackFor((Tag)element), origin, direction, areaScale, isCopy: true);
+        LaunchShot(AttackFor((Tag)element, empowered), origin, direction, areaScale, null, null);
     }
 
-    private void StrikeInstantly(StaffAttack attack, Vector3 origin, Vector3 direction)
+    // On the ground under where the disc landed.
+    private void OpenWhirlpool(StaffAttack attack, ShotStats stats, Vector3 landed)
+    {
+        // A shot can outlive the body that fired it.
+        if (!IsInstanceValid(this))
+        {
+            return;
+        }
+
+        Vector3 from = landed + Vector3.Up * GroundSearchRise;
+        PhysicsRayQueryParameters3D query = PhysicsRayQueryParameters3D.Create(from, from + Vector3.Down * GroundSearchDepth, PhysicsLayers.World);
+        Godot.Collections.Dictionary ground = GetWorld3D().DirectSpaceState.IntersectRay(query);
+
+        if (ground.Count == 0)
+        {
+            return;
+        }
+
+        Vector3 position = (Vector3)ground["position"];
+        float radius = attack.BurstRadius * stats.AreaScale;
+        Whirlpool whirlpool = AddWhirlpool(attack);
+        whirlpool.Initialize(position, radius, stats.WhirlpoolDuration);
+        whirlpool.OnHit = enemy => StrikeWithShot(enemy, attack, stats, Vector3.Up);
+        Rpc(MethodName.ReceiveWhirlpool, (int)attack.Element, position, radius, stats.WhirlpoolDuration);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveWhirlpool(int element, Vector3 position, float radius, float duration)
+    {
+        AddWhirlpool(AttackFor((Tag)element, empowered: true)).InitializeCopy(position, radius, duration);
+    }
+
+    private static Whirlpool AddWhirlpool(StaffAttack attack)
+    {
+        Whirlpool whirlpool = attack.WhirlpoolScene.Instantiate<Whirlpool>();
+        LevelContext.Current.LevelRoot.AddChild(whirlpool);
+        return whirlpool;
+    }
+
+    private void StrikeInstantly(StaffAttack attack, ShotStats stats, Vector3 origin, Vector3 direction)
     {
         Vector3 end = origin + direction * attack.Range;
         PhysicsRayQueryParameters3D query = PhysicsRayQueryParameters3D.Create(origin, end, PhysicsLayers.Enemies | PhysicsLayers.World);
@@ -188,7 +260,7 @@ public partial class Elementalist : Sentinel
 
         if (result.Count == 0)
         {
-            Rpc(MethodName.PlayArcs, (int)attack.Element, new[] { origin, end });
+            Rpc(MethodName.PlayArcs, (int)attack.Element, stats.IsEmpowered, new[] { origin, end });
             return;
         }
 
@@ -202,10 +274,10 @@ public partial class Elementalist : Sentinel
 
             // Found before the hit lands, while everything is still standing where it was.
             Enemy next = struck.Count < attack.MaxHits
-                ? EnemyTargeting.FindRandom(current.GlobalPosition, attack.ChainRange * Swap.ShotAreaScale, struck, sightFrom: current.CenterMass)
+                ? EnemyTargeting.FindRandom(current.GlobalPosition, attack.ChainRange * stats.AreaScale, struck, sightFrom: current.CenterMass)
                 : null;
 
-            StrikeWithShot(current, attack, (points[^1] - points[^2]).Normalized());
+            StrikeWithShot(current, attack, stats, (points[^1] - points[^2]).Normalized());
 
             if (next != null)
             {
@@ -215,14 +287,14 @@ public partial class Elementalist : Sentinel
             current = next;
         }
 
-        Rpc(MethodName.PlayArcs, (int)attack.Element, points.ToArray());
+        Rpc(MethodName.PlayArcs, (int)attack.Element, stats.IsEmpowered, points.ToArray());
     }
 
     // On every machine, this Elementalist's own included.
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Unreliable)]
-    private void PlayArcs(int element, Vector3[] points)
+    private void PlayArcs(int element, bool empowered, Vector3[] points)
     {
-        PackedScene scene = AttackFor((Tag)element).ArcScene;
+        PackedScene scene = AttackFor((Tag)element, empowered).ArcScene;
 
         for (int i = 1; i < points.Length; i++)
         {
@@ -232,12 +304,12 @@ public partial class Elementalist : Sentinel
         }
     }
 
-    private void StrikeWithShot(Enemy enemy, StaffAttack attack, Vector3 push)
+    private void StrikeWithShot(Enemy enemy, StaffAttack attack, ShotStats stats, Vector3 push)
     {
         // A shot can outlive the body that fired it.
         if (IsInstanceValid(this))
         {
-            Strike(enemy, attack.Element, AttackDamage * attack.DamageMultiplier, Swap.ShotDuration(AilmentDuration), push * attack.RagdollForce);
+            Strike(enemy, attack.Element, stats.Damage, stats.AilmentDuration, push * attack.RagdollForce);
         }
     }
 

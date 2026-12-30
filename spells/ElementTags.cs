@@ -8,6 +8,9 @@ public static class ElementTags
 
     public static IReadOnlyList<Tag> All => _all;
 
+    // Its place in All, which is how shaders tell elements apart.
+    public static int IndexOf(Tag element) => System.Array.IndexOf(_all, element);
+
     // A spell's element: the first element among its tags. Null for a spell with none.
     public static Tag? Of(Spell spell)
     {

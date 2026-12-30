@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StaffAttack" format=3]
+
+[ext_resource type="Script" path="res://characters/elementalist/StaffAttack.cs" id="1_attack"]
+[ext_resource type="PackedScene" path="res://spells/visual_effects/lightning_strike_arc_visual.tscn" id="2_arc"]
+
+[resource]
+script = ExtResource("1_attack")
+Element = 8
+DamageMultiplier = 3.0
+Range = 30.0
+MaxHits = 8
+RagdollForce = 40.0
+ArcScene = ExtResource("2_arc")
+ChainRange = 8.0

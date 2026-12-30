@@ -369,13 +369,8 @@ public partial class Enemy : CharacterBody3D, IDamageable
             HealthBar.SetFraction(DisplayedHealth / MaxHealth);
         }
 
-        UpdateStatusGem();
+        HealthBar.SetStatus(Status);
         UpdateAilmentVisuals();
-    }
-
-    private void UpdateStatusGem()
-    {
-        HealthBar.SetGem(Status.HasValue ? DamageTypeColors.GetStatusColor(Status.Value) : null);
     }
 
     // Every machine, off the synced debuff types. All of it switches off once the enemy is dead.

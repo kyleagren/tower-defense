@@ -57,4 +57,14 @@ Keyboard and mouse and a controller are both first-class; tested on a PS4 pad. E
 - **The build menu backs out on Alt Action as well as back** — right-click by default, the same button that cancels a placement — from a key or mouse button only; a trigger reports every step of its travel as a press, and a controller has Circle.
 - Follows the pattern of Godot's input-remapping demo rather than inventing one.
 
-**Not built:** stick sensitivity and invert settings, aim assist, rumble, button-icon art, the affix detail popup on a controller, and an on-screen keyboard (Steam's or a console's) for naming favorites. **Local split-screen** would need each controller assigned to a player seat — today every binding and `InputDevice` treat all devices as one player.
+## Looked-at enemy bar (not built)
+
+The enemy under the crosshair gets a bigger health bar at the top of the screen, with room to say what it's under.
+
+- **A long rectangle** for its health, with a row of small squares beneath it, one per debuff on it (Chill, Blistered and so on).
+- **The squares are blank for now** — art for each debuff comes later.
+- **Open:** whether its Status sits on the bar too, beside the symbol over its head ([reactions.md](reactions.md), Showing what's on an enemy), and how long the bar lingers once the crosshair leaves.
+
+## Not built
+
+Stick sensitivity and invert settings, aim assist, rumble, button-icon art, the affix detail popup on a controller, and an on-screen keyboard (Steam's or a console's) for naming favorites. **Local split-screen** would need each controller assigned to a player seat — today every binding and `InputDevice` treat all devices as one player.

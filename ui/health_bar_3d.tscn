@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/HealthBar3D.cs" id="1_healthbar"]
+[ext_resource type="Shader" path="res://ui/status_symbol.gdshader" id="2_symbol"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_empty"]
 shading_mode = 0
@@ -22,22 +23,19 @@ cull_mode = 2
 material = SubResource("StandardMaterial3D_fill")
 size = Vector2(1, 0.12)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gem"]
-shading_mode = 0
-vertex_color_use_as_albedo = true
-no_depth_test = true
-cull_mode = 2
-billboard_mode = 1
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_status"]
+shader = ExtResource("2_symbol")
 
-[sub_resource type="QuadMesh" id="QuadMesh_gem"]
-material = SubResource("StandardMaterial3D_gem")
-size = Vector2(0.2, 0.2)
+[sub_resource type="QuadMesh" id="QuadMesh_status"]
+material = SubResource("ShaderMaterial_status")
+size = Vector2(0.36, 0.36)
+center_offset = Vector3(0, 0.27, 0)
 
-[node name="HealthBar3D" type="Node3D" node_paths=PackedStringArray("Fill", "Empty", "Gem")]
+[node name="HealthBar3D" type="Node3D" node_paths=PackedStringArray("Fill", "Empty", "StatusSymbol")]
 script = ExtResource("1_healthbar")
 Fill = NodePath("Fill")
 Empty = NodePath("Empty")
-Gem = NodePath("Gem")
+StatusSymbol = NodePath("StatusSymbol")
 
 [node name="Fill" type="MeshInstance3D" parent="."]
 mesh = SubResource("QuadMesh_fill")
@@ -45,6 +43,7 @@ mesh = SubResource("QuadMesh_fill")
 [node name="Empty" type="MeshInstance3D" parent="."]
 mesh = SubResource("QuadMesh_empty")
 
-[node name="Gem" type="MeshInstance3D" parent="."]
+[node name="StatusSymbol" type="MeshInstance3D" parent="."]
 visible = false
-mesh = SubResource("QuadMesh_gem")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_status")

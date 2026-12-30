@@ -2,9 +2,11 @@
 
 [ext_resource type="Script" path="res://characters/elementalist/StaffAttack.cs" id="1_attack"]
 [ext_resource type="PackedScene" path="res://characters/elementalist/visual_effects/wind_blade_shot.tscn" id="2_shot"]
+[ext_resource type="Resource" path="res://assets/sentinels/staff_attacks/wind_attack_empowered.tres" id="3_empowered"]
 
 [resource]
 script = ExtResource("1_attack")
+Empowered = ExtResource("3_empowered")
 Element = 9
 DamageMultiplier = 0.8
 Range = 20.0

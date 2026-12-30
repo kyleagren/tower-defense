@@ -2,9 +2,11 @@
 
 [ext_resource type="Script" path="res://characters/elementalist/StaffAttack.cs" id="1_attack"]
 [ext_resource type="PackedScene" uid="uid://1ph32tsvwkvn" path="res://spells/visual_effects/arc_visual.tscn" id="2_arc"]
+[ext_resource type="Resource" path="res://assets/sentinels/staff_attacks/lightning_attack_empowered.tres" id="3_empowered"]
 
 [resource]
 script = ExtResource("1_attack")
+Empowered = ExtResource("3_empowered")
 Element = 8
 DamageMultiplier = 1.0
 Range = 30.0

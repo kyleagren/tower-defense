@@ -46,18 +46,18 @@ This file is the index. The design itself lives in one file per topic under [`do
 
 In order. Remove an entry once it's built; its design lives in the file named.
 
-1. **Finish the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): Empower; then Detonate.
+1. **Finish the Elementalist** ([characters.md](docs/design/characters.md), Elementalist): Detonate.
 
 ## Backlog
 
 Designed or noted but not scheduled. Each is described where it lives.
 
 - **Characters** — Soldier's Harvest talent/mod hooks; Tank's Immolate target visual.
-- **Controls & UI** — stick sensitivity and invert, aim assist, rumble, button-icon art, the affix popup on a controller, an on-screen keyboard; local split-screen; a health bar at the top of the screen for the enemy you're looking at, showing its Status and debuffs (in [reactions.md](docs/design/reactions.md)).
+- **Controls & UI** — stick sensitivity and invert, aim assist, rumble, button-icon art, the affix popup on a controller, an on-screen keyboard; local split-screen; a bigger health bar at the top of the screen for the enemy under the crosshair, with a square per debuff.
 - **Rituals** — Rituals hitting harder with no weapon equipped (in [items.md](docs/design/items.md)).
 - **Rituals** — re-aiming a placed Ritual's Bearing or Anchor without changing its runes (needs a binding).
 - **Limited-copy runes** — none exist yet; when they do, a master list of which runes are limited, read by the build menu's limited check instead of the player's own rune entries (so a teammate editing your Ritual sees your limited runes as locked).
-- **Spells & runes** — a wall-explodes-on-break rune; the rune ideas in [runes.md](docs/design/runes.md).
+- **Spells & runes** — always-casting versions of Anchor and Bearing; a wall-explodes-on-break rune; the rune ideas in [runes.md](docs/design/runes.md).
 - **Reactions** — tenacity (Layer 2 of crowd-control limits), only if a CC chain needs it.
 - **Enemies** — enemies routing around Rituals placed after load (runtime cost zones, as Earth Wall uses, may now be the simpler route than re-baking).
 - **Visuals** — a Physical Ritual appearance (`rituals/appearances/`), first needed by Earth Wall; dust as an Earth Wall rises, once there's an effect for it.

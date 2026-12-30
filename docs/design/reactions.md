@@ -98,7 +98,7 @@ Freeze and Electrocute are both Water pairings, and should differ on an axis a p
 **Showing what's on an enemy.** Each effect should be identifiable at a glance on its own; several at once may get muddled.
 
 - **One full-body look at a time**, the first present of Immolation, Frostburn, Burn, Chill, Drenched. Lightning bolts, drips, mist and bubbles show regardless.
-- **Status is a colored gem above the health bar**, shown even with enemy health bars turned off. A placeholder: the likely replacement is a health bar at the top of the screen for the enemy being looked at, with room for its Status and debuffs.
+- **Status is its element's symbol above the health bar** — a flame, water drop, snowflake or lightning bolt in the element's color, outlined in black — shown even with enemy health bars turned off. Its debuffs get a bar at the top of the screen for the enemy being looked at ([controls_and_ui.md](controls_and_ui.md), Looked-at enemy bar).
 
 **Open, and decided together:**
 

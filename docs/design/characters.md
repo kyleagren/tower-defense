@@ -27,7 +27,7 @@ An ally can stand a downed player back up sooner than the wait.
 
 Characters are **fixed-kit, not gem-built**, keeping the "too much freedom collapses into one optimal build" problem contained to towers. The fighting roster collectively goes by **Sentinel** (used in code too, e.g. `CharacterId`).
 
-**Roster:** Soldier and Tank are implemented; the Elementalist is playable with its staff, element swap and rune trap, the rest of its kit still to build (below). Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
+**Roster:** Soldier and Tank are implemented; the Elementalist is playable with its staff, element swap, rune trap and Empower, with Detonate still to build (below). Assassin and Templar come later — Assassin's kit isn't designed; Templar has one floated idea (something like PoE's Divine Ire, a channeled ramping-damage release).
 
 **Kit design principles.** Not every character needs the same four-slot template (CC + mobility + buff + panic button) — forcing that shape risks every character being the same abilities reflavored. A kit skipping CC isn't a gap that must be filled per-character; the roster compensates at a wider level. Four abilities isn't a hard requirement either; the goal was "more to do than Dungeon Defenders' two," not a fixed count. A good kit mixes genuinely new mechanics this game's systems make possible (reading and manipulating an enemy's Status) with recognizable genre tropes reskinned to fit. Kits are weighed against each other by how many decisions they ask for at once, not by slot count — two abilities sharing one slot still weigh as two.
 
@@ -120,9 +120,9 @@ A melee bruiser built as the deliberate opposite of Soldier: higher max health, 
 
 The Architect as a playable Sentinel. A **ranged caster** who deals the damage itself with elemental spells; reactions are a bonus on top, not its job. Detonate is reserved for it (above).
 
-**Its own code, never the Ritual spell pipeline** — the attacks may borrow the spells' looks, but not their machinery. Each element's basic attack is one `StaffAttack` resource holding its numbers and scenes, so an empowered version can be another of the same.
+**Its own code, never the Ritual spell pipeline** — the attacks may borrow the spells' looks, but not their machinery. Each element's basic attack is one `StaffAttack` resource holding its numbers and scenes, and its empowered version is another of the same.
 
-**Built:** the staff and abilities 1 and 2. **Not built yet:** abilities 3 and 4.
+**Built:** the staff and abilities 1 to 3. **Not built yet:** ability 4.
 
 - **Weapon: a staff (built)** — slow and heavy: 100 damage at Common, +30 per rarity, 1.25 shots a second. Its basic attack fires the active element's projectile toward the crosshair, each with its own quirk. Every number is a placeholder.
   - **Cold — Ice Spear:** full damage, pierces 1, so it hits 2.
@@ -148,10 +148,18 @@ The Architect as a playable Sentinel. A **ranged caster** who deals the damage i
   - **Ability mods:** Area grows the circle, Damage the hit, Duration the ailment. They're settled when the trap is drawn.
   - **Visual:** a double ring with a slowly turning band of rune marks around the element's own symbol — a flame in a triangle, waves in an upside-down triangle, a snowflake, a bolt in a diamond, or three curling arms. A low curtain of light stands on its thick outer ring, so it can be seen from a distance. Once sprung, it lights up from the middle out, spins up, and the curtain rises. Each element goes off its own way: a column of flame, a splash, a burst of ice shards, a bolt on every enemy caught, or whirling strokes of wind.
   - **Over the network,** the Elementalist's machine decides when a trap is sprung and what it hits; the others draw it.
-- **Ability 3 — Empower:** the next basic attack becomes a big version — the kit's own burst moment between laying traps and Detonating. **One shot, 12s cooldown.**
-  - **Pressing it again cancels for free;** the cooldown starts only once the empowered shot is fired.
-  - **Empowered = the element's quirk turned up**, plus a shared boost to size and damage — five sets of numbers rather than five new attacks: Ice Spear pierces everything in its path, Fireball becomes a big explosion, Lightning Bolt chains to many, Wind Blade cuts a whole line and grows. An element gets a bespoke empowered version only where "more" is too dull.
-  - **Empowered Water is the bespoke one — a whirlpool:** a short-lived zone with a gentle pull that deals damage. Close to Soldier's Converge, but softer, damaging, and with no root.
+- **Ability 3 — Empower (built):** the next basic attack becomes a big version — the kit's own burst moment between laying traps and Detonating. **One shot, 12s cooldown.** Every number is a placeholder, the 3× least certain of all.
+  - **It waits until fired**, in whatever element is active then, and the cooldown starts there. Pressing it again cancels for free, as do dying and the wave ending.
+  - **Empowered = the element's quirk turned up.** Ailments last 6s, and damage is a multiple of the staff's:
+    - **Ice Spear:** 3×, 1m wide, through everything in its path.
+    - **Fireball:** 3× in a 4m explosion.
+    - **Lightning Bolt:** 3× to each of up to 8 enemies, chaining up to 8m.
+    - **Wind Blade:** 2.4×, through everything over 30m, widening from 2m to 6m as it flies.
+    - **Water — a whirlpool**, the one bespoke version, as "more" was too dull: 4m for 4s on the ground where the disc lands. It deals 0.3× every 0.5s (2.4× in all) and drags enemies toward the middle while they walk, heavy ones less. Close to Soldier's Converge, but softer, damaging, and with no root.
+  - **A miss isn't wasted:** the Fireball and the disc go off at the end of their range instead of fizzling.
+  - **Ability mods for this slot, not the swap's, apply to the shot:** Damage the hit; Area the explosion, spear, blade, chain range or whirlpool; Duration the ailment and the whirlpool.
+  - **Visual:** the staff's crystal swells inside a pulsing glow of its element's color, on every screen, with a mark below the player's own crosshair.
+  - **Over the network,** the shooter's machine deals the whirlpool's hits and the host does its dragging.
 - **Ability 4 — Detonate:** every enemy in a 180° cone in front of the Elementalist, at any range, that carries a Status explodes — a burst of that Status's element around it — and every Status it reaches is removed. The explosions set no Status, so they can't chain or re-mark anything.
   - **No sight check** — walls don't shield anything in the cone, like Immolate and Harvest.
   - **Statuses only:** ailments (Burn, Chill and the like) neither explode nor clear, so the Rituals' damage over time keeps ticking.
